@@ -255,7 +255,7 @@ class _Body extends ConsumerWidget {
 
     if (state.unavailable) {
       return _Message(
-        icon: Icons.notifications_off_outlined,
+        icon: Icons.notifications_off,
         title: t.unavailable,
       );
     }

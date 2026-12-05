@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 IconData notificationCategoryIcon(String key) => switch (key) {
   'orders' => Icons.receipt_long_outlined,
   'stock' => Icons.inventory_2_outlined,
-  'approvals' => Icons.approval_outlined,
+  'approvals' => Icons.fact_check_outlined,
   'shift' => Icons.schedule,
   'tasks' => Icons.task_alt,
   'chat' => Icons.forum_outlined,
