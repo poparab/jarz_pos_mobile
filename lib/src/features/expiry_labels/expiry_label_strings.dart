@@ -18,12 +18,30 @@ class ExpiryLabelStrings {
   final bool isAr;
   String _t(String english, String arabic) => isAr ? arabic : english;
 
-  String get title => _t('Expiry labels', 'ملصقات الصلاحية');
-  String get openTooltip => _t('Print expiry labels', 'طباعة ملصقات الصلاحية');
-  String get openCardBody => _t(
-    '40 x 12 mm labels. Dates are worked out for you.',
-    'ملصقات ٤٠ × ١٢ مم. التواريخ تُحسب تلقائيًا.',
+  String get title => _t('Labels', 'الملصقات');
+  String get openTooltip => _t(
+    'Print labels (expiry / free text)',
+    'طباعة ملصقات (صلاحية / كتابة حرة)',
   );
+  String get openCardBody => _t(
+    '40 x 12 mm: expiry dates worked out for you, or your own text.',
+    'ملصقات ٤٠ × ١٢ مم: صلاحية بتتحسب تلقائيًا، أو كتابة حرة.',
+  );
+
+  String get modeExpiry => _t('Expiry', 'صلاحية');
+  String get modeFreeText => _t('Free text', 'كتابة حرة');
+  String get textHeading => _t('What to write', 'الكتابة');
+  String lineHint(int n) => _t('Line $n', 'سطر $n');
+  String get textHint => _t(
+    'Up to 4 lines. Fewer lines print bigger.',
+    'لحد ٤ سطور. كل ما السطور تقل الكتابة تكبر.',
+  );
+  String get addDate => _t('Add a date line', 'إضافة سطر تاريخ');
+  String get dayHeading => _t('Date', 'التاريخ');
+  String get recentHeading => _t('Recent labels', 'ملصقات سابقة');
+  String get clearText => _t('Clear', 'مسح');
+  String get emptyText =>
+      _t('Write at least one line.', 'اكتب سطر واحد على الأقل.');
 
   String get productHeading => _t('Product', 'المنتج');
   String product(ExpiryProduct p) => switch (p) {
@@ -49,7 +67,8 @@ class ExpiryLabelStrings {
     'إنتاج $prod  |  انتهاء $exp',
   );
 
-  String get positionHeading => _t('Position on the label', 'مكان الكتابة على الملصق');
+  String get positionHeading =>
+      _t('Position on the label', 'مكان الكتابة على الملصق');
   String get positionHint => _t(
     'If the writing is not centred on the label, move it here. Saved on this phone.',
     'لو الكتابة مش في نص الملصق، حرّكها من هنا. بتتحفظ على الموبايل ده.',
@@ -62,7 +81,9 @@ class ExpiryLabelStrings {
   String get vertical => _t('Up / down', 'فوق / تحت');
   String get reset => _t('Reset', 'إرجاع');
   String mm(double v) {
-    final s = v == v.roundToDouble() ? v.toInt().toString() : v.toStringAsFixed(1);
+    final s = v == v.roundToDouble()
+        ? v.toInt().toString()
+        : v.toStringAsFixed(1);
     final signed = v > 0 ? '+$s' : s;
     return _t('$signed mm', '$signed مم');
   }
@@ -70,25 +91,31 @@ class ExpiryLabelStrings {
   String printButton(int n) =>
       _t('Print $n ${n == 1 ? 'label' : 'labels'}', 'اطبع $n ملصق');
   String get printing => _t('Printing…', 'جاري الطباعة…');
-  String printed(int n) => _t('Sent $n labels to the printer', 'تم إرسال $n ملصق للطابعة');
+  String printed(int n) =>
+      _t('Sent $n labels to the printer', 'تم إرسال $n ملصق للطابعة');
   String get notConnected => _t(
     'No printer connected. Connect the printer first.',
     'مفيش طابعة متوصلة. وصّل الطابعة الأول.',
   );
   String get connectPrinter => _t('Connect printer', 'توصيل الطابعة');
-  String get printFailed => _t('Printing failed. Try again.', 'فشلت الطباعة. حاول تاني.');
-  String bigRunConfirm(int n) => _t(
-    'Print $n labels?',
-    'طباعة $n ملصق؟',
-  );
+  String get printFailed =>
+      _t('Printing failed. Try again.', 'فشلت الطباعة. حاول تاني.');
+  String bigRunConfirm(int n) => _t('Print $n labels?', 'طباعة $n ملصق؟');
   String get cancel => _t('Cancel', 'إلغاء');
   String get confirm => _t('Print', 'اطبع');
 
-  String get settingsTitle => _t('Label printer settings', 'إعدادات طابعة الملصقات');
+  String get settingsTitle =>
+      _t('Label printer settings', 'إعدادات طابعة الملصقات');
   String get languageHeading => _t('Printer language', 'لغة الطابعة');
   String language(LabelPrinterLanguage l) => switch (l) {
-    LabelPrinterLanguage.tspl => _t('Label mode (TSPL) — recommended', 'وضع الملصقات (TSPL) — المفضّل'),
-    LabelPrinterLanguage.escpos => _t('Receipt mode (ESC/POS)', 'وضع الإيصالات (ESC/POS)'),
+    LabelPrinterLanguage.tspl => _t(
+      'Label mode (TSPL) — recommended',
+      'وضع الملصقات (TSPL) — المفضّل',
+    ),
+    LabelPrinterLanguage.escpos => _t(
+      'Receipt mode (ESC/POS)',
+      'وضع الإيصالات (ESC/POS)',
+    ),
   };
   String get languageHint => _t(
     'If a test label prints nothing or prints symbols, switch mode.',

@@ -22,19 +22,28 @@ class ExpiryLabelRenderer {
   /// clip the first or last letter.
   static const double _sideMargin = 10;
 
+  static final RegExp _arabic = RegExp('[؀-ۿ]');
+
   /// Paints the four lines upright into a [_w] x [_h] box at the canvas
   /// origin. [frame] adds the label outline, for the alignment test.
+  ///
+  /// The first [spacedLines] lines (the expiry dates) get a little letter
+  /// spacing; free-text labels pass 0. Arabic lines are laid out right to
+  /// left in the bundled Tajawal font.
   static void paintContent(
     Canvas canvas,
     List<String> lines, {
     bool frame = false,
+    int spacedLines = 2,
   }) {
+    if (lines.isEmpty) lines = const [' '];
     final rowH = _h / lines.length;
     const maxW = _w - 2 * _sideMargin;
     for (var i = 0; i < lines.length; i++) {
       // The two date lines are the ones that matter; they get the heaviest
       // weight and a little letter spacing, as on the labels in use today.
-      final isDate = i < 2;
+      final isDate = i < spacedLines;
+      final isArabic = _arabic.hasMatch(lines[i]);
       var size = rowH - 1;
       late TextPainter tp;
       while (true) {
@@ -45,14 +54,15 @@ class ExpiryLabelRenderer {
               color: const Color(0xFF000000),
               // Inter ships inside the app, so every phone draws the same
               // glyphs whatever its system font.
-              fontFamily: 'Inter',
+              fontFamily: isArabic ? 'Tajawal' : 'Inter',
+              fontFamilyFallback: const ['Tajawal', 'Inter'],
               fontSize: size,
               height: 1.0,
               fontWeight: FontWeight.w700,
               letterSpacing: isDate ? 1.2 : 0,
             ),
           ),
-          textDirection: TextDirection.ltr,
+          textDirection: isArabic ? TextDirection.rtl : TextDirection.ltr,
           maxLines: 1,
         )..layout();
         if (tp.width <= maxW || size <= 8) break;
@@ -82,6 +92,7 @@ class ExpiryLabelRenderer {
     required int boxY,
     bool flip = false,
     bool frame = false,
+    int spacedLines = 2,
   }) async {
     final recorder = ui.PictureRecorder();
     final canvas = Canvas(recorder);
@@ -95,7 +106,7 @@ class ExpiryLabelRenderer {
       canvas.translate(_w.toDouble(), _h.toDouble());
       canvas.rotate(math.pi);
     }
-    paintContent(canvas, lines, frame: frame);
+    paintContent(canvas, lines, frame: frame, spacedLines: spacedLines);
     canvas.restore();
     final img = await recorder.endRecording().toImage(canvasW, canvasH);
     final data = await img.toByteData(format: ui.ImageByteFormat.rawRgba);
@@ -111,9 +122,13 @@ class ExpiryLabelRenderer {
         final i = (y * w + x) * 4;
         final a = rgba[i + 3];
         // Transparent counts as paper; blend against white before the cut.
-        final lum = 255 -
-            ((255 - (0.299 * rgba[i] + 0.587 * rgba[i + 1] + 0.114 * rgba[i + 2]))
-                    * a /
+        final lum =
+            255 -
+            ((255 -
+                        (0.299 * rgba[i] +
+                            0.587 * rgba[i + 1] +
+                            0.114 * rgba[i + 2])) *
+                    a /
                     255)
                 .round();
         if (lum < 150) {
@@ -139,6 +154,7 @@ class ExpiryLabelRenderer {
     required ExpiryLabelSettings settings,
     required int count,
     bool frame = false,
+    int spacedLines = 2,
   }) async {
     final hx = settings.flip ? -settings.offsetXDots : settings.offsetXDots;
     final hy = settings.flip ? -settings.offsetYDots : settings.offsetYDots;
@@ -150,6 +166,7 @@ class ExpiryLabelRenderer {
       boxY: math.min(hy, 0),
       flip: settings.flip,
       frame: frame,
+      spacedLines: spacedLines,
     );
     return tsplBytes(
       mono: mono,
@@ -175,7 +192,9 @@ class ExpiryLabelRenderer {
     final rowBytes = (widthDots + 7) >> 3;
     final b = BytesBuilder();
     void cmd(String s) => b.add(ascii.encode('$s\r\n'));
-    cmd('SIZE ${_mm(ExpiryLabelSettings.widthMm)} mm,${_mm(ExpiryLabelSettings.heightMm)} mm');
+    cmd(
+      'SIZE ${_mm(ExpiryLabelSettings.widthMm)} mm,${_mm(ExpiryLabelSettings.heightMm)} mm',
+    );
     cmd('GAP ${_mm(gapMm)} mm,0 mm');
     cmd('DIRECTION 0');
     cmd('REFERENCE 0,0');
@@ -204,6 +223,7 @@ class ExpiryLabelRenderer {
     required int count,
     required int headWidthDots,
     bool frame = false,
+    int spacedLines = 2,
   }) async {
     final headW = (headWidthDots ~/ 8) * 8;
     final hx = settings.flip ? -settings.offsetXDots : settings.offsetXDots;
@@ -216,6 +236,7 @@ class ExpiryLabelRenderer {
       boxY: hy,
       flip: settings.flip,
       frame: frame,
+      spacedLines: spacedLines,
     );
     return escPosBytes(
       mono: mono,

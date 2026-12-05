@@ -42,9 +42,21 @@ class _ExpiryLabelScreenState extends ConsumerState<ExpiryLabelScreen> {
   int _count = 10;
   bool _printing = false;
 
+  // Free-text mode: labels for stored items (cake bases, Savoyardi, ...).
+  bool _freeText = false;
+  final List<TextEditingController> _lineCtrls = List.generate(
+    4,
+    (_) => TextEditingController(),
+  );
+  bool _addDate = false;
+  List<List<String>> _recent = const [];
+
   @override
   void initState() {
     super.initState();
+    for (final c in _lineCtrls) {
+      c.addListener(_onTextChanged);
+    }
     _store.load().then((s) {
       if (!mounted) return;
       setState(() {
@@ -52,6 +64,61 @@ class _ExpiryLabelScreenState extends ConsumerState<ExpiryLabelScreen> {
         _count = s.lastCount;
       });
     });
+    _store.loadRecent().then((r) {
+      if (!mounted) return;
+      setState(() => _recent = r);
+    });
+  }
+
+  @override
+  void dispose() {
+    for (final c in _lineCtrls) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  void _onTextChanged() => setState(() {});
+
+  /// With a date line, only three text lines fit.
+  int get _textLineCount => _addDate ? 3 : 4;
+
+  List<String> get _typedLines => [
+    for (final c in _lineCtrls.take(_textLineCount))
+      if (c.text.trim().isNotEmpty) c.text.trim(),
+  ];
+
+  List<String> get _freeLines => [
+    ..._typedLines,
+    if (_addDate)
+      'Date: ${formatLabelDate(_today.add(Duration(days: _dayShift)))}',
+  ];
+
+  List<String> get _lines => _freeText ? _freeLines : _content.lines;
+  int get _spacedLines => _freeText ? 0 : 2;
+
+  void _useRecent(List<String> lines) {
+    for (var i = 0; i < _lineCtrls.length; i++) {
+      _lineCtrls[i].text = i < lines.length ? lines[i] : '';
+    }
+  }
+
+  void _clearText() {
+    for (final c in _lineCtrls) {
+      c.clear();
+    }
+  }
+
+  void _remember(List<String> typed) {
+    if (typed.isEmpty) return;
+    final key = typed.join('\n');
+    final next = [
+      typed,
+      for (final r in _recent)
+        if (r.join('\n') != key) r,
+    ].take(ExpiryLabelSettingsStore.maxRecent).toList();
+    setState(() => _recent = next);
+    _store.saveRecent(next);
   }
 
   DateTime get _today => dateOnly((widget.now ?? DateTime.now)());
@@ -79,6 +146,16 @@ class _ExpiryLabelScreenState extends ConsumerState<ExpiryLabelScreen> {
       return;
     }
     final count = alignmentTest ? 1 : _count;
+    var lines = _lines;
+    if (lines.isEmpty) {
+      if (!alignmentTest) {
+        messenger.showSnackBar(SnackBar(content: Text(s.emptyText)));
+        return;
+      }
+      lines = _content.lines;
+    }
+    final typed = _freeText ? _typedLines : const <String>[];
+    final spaced = _spacedLines;
     if (!alignmentTest && count > 100) {
       final ok = await showDialog<bool>(
         context: context,
@@ -100,7 +177,6 @@ class _ExpiryLabelScreenState extends ConsumerState<ExpiryLabelScreen> {
     }
 
     setState(() => _printing = true);
-    final lines = _content.lines;
     var result = PrintResult.success;
     try {
       if (_settings.language == LabelPrinterLanguage.tspl) {
@@ -109,6 +185,7 @@ class _ExpiryLabelScreenState extends ConsumerState<ExpiryLabelScreen> {
           settings: _settings,
           count: count,
           frame: alignmentTest,
+          spacedLines: spaced,
         );
         result = await printer.printRawJob(bytes);
       } else {
@@ -123,6 +200,7 @@ class _ExpiryLabelScreenState extends ConsumerState<ExpiryLabelScreen> {
             count: n,
             headWidthDots: printer.rasterWidthDots,
             frame: alignmentTest,
+            spacedLines: spaced,
           );
           result = await printer.printRawJob(bytes);
           sent += n;
@@ -136,6 +214,7 @@ class _ExpiryLabelScreenState extends ConsumerState<ExpiryLabelScreen> {
     if (result == PrintResult.success) {
       if (!alignmentTest) {
         _updateSettings(_settings.copyWith(lastCount: count));
+        _remember(typed);
       }
       messenger.showSnackBar(SnackBar(content: Text(s.printed(count))));
     } else {
@@ -185,58 +264,83 @@ class _ExpiryLabelScreenState extends ConsumerState<ExpiryLabelScreen> {
                 ),
               ),
             ),
-          _Heading(s.productHeading),
-          SegmentedButton<ExpiryProduct>(
-            key: const ValueKey('expiry-label-product'),
+          const SizedBox(height: 4),
+          SegmentedButton<bool>(
+            key: const ValueKey('label-mode'),
             segments: [
-              for (final p in ExpiryProduct.values)
-                ButtonSegment(value: p, label: Text(s.product(p))),
+              ButtonSegment(
+                value: false,
+                icon: const Icon(Icons.event_available),
+                label: Text(s.modeExpiry),
+              ),
+              ButtonSegment(
+                value: true,
+                icon: const Icon(Icons.label_outline),
+                label: Text(s.modeFreeText),
+              ),
             ],
-            selected: {_product},
+            selected: {_freeText},
             showSelectedIcon: false,
-            onSelectionChanged: (v) {
-              setState(() => _product = v.first);
-            },
+            onSelectionChanged: (v) => setState(() => _freeText = v.first),
           ),
-          Padding(
-            padding: const EdgeInsets.only(top: 4),
-            child: Text(
-              s.productHint(_product),
-              style: theme.textTheme.bodySmall,
+          if (_freeText)
+            ..._freeTextSection(s, theme)
+          else ...[
+            _Heading(s.productHeading),
+            SegmentedButton<ExpiryProduct>(
+              key: const ValueKey('expiry-label-product'),
+              segments: [
+                for (final p in ExpiryProduct.values)
+                  ButtonSegment(value: p, label: Text(s.product(p))),
+              ],
+              selected: {_product},
+              showSelectedIcon: false,
+              onSelectionChanged: (v) {
+                setState(() => _product = v.first);
+              },
             ),
-          ),
-          _Heading(s.productionDayHeading),
-          SegmentedButton<int>(
-            key: const ValueKey('expiry-label-day'),
-            segments: [
-              ButtonSegment(value: -1, label: Text(s.yesterday)),
-              ButtonSegment(value: 0, label: Text(s.today)),
-              ButtonSegment(value: 1, label: Text(s.tomorrow)),
-            ],
-            selected: {_dayShift},
-            showSelectedIcon: false,
-            onSelectionChanged: (v) {
-              setState(() => _dayShift = v.first);
-            },
-          ),
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text(
+                s.productHint(_product),
+                style: theme.textTheme.bodySmall,
+              ),
+            ),
+            _Heading(s.productionDayHeading),
+            SegmentedButton<int>(
+              key: const ValueKey('expiry-label-day'),
+              segments: [
+                ButtonSegment(value: -1, label: Text(s.yesterday)),
+                ButtonSegment(value: 0, label: Text(s.today)),
+                ButtonSegment(value: 1, label: Text(s.tomorrow)),
+              ],
+              selected: {_dayShift},
+              showSelectedIcon: false,
+              onSelectionChanged: (v) {
+                setState(() => _dayShift = v.first);
+              },
+            ),
+          ],
           _Heading(s.previewHeading),
           _LabelPreview(
-            lines: content.lines,
+            lines: _lines,
+            spacedLines: _spacedLines,
             offsetXmm: _settings.offsetXmm,
             offsetYmm: _settings.offsetYmm,
           ),
           const SizedBox(height: 8),
-          Text(
-            s.checkLine(
-              dateFmt.format(content.productionDate),
-              dateFmt.format(content.expiryDate),
+          if (!_freeText)
+            Text(
+              s.checkLine(
+                dateFmt.format(content.productionDate),
+                dateFmt.format(content.expiryDate),
+              ),
+              key: const ValueKey('expiry-label-check-line'),
+              textAlign: TextAlign.center,
+              style: theme.textTheme.titleSmall?.copyWith(
+                fontWeight: FontWeight.w700,
+              ),
             ),
-            key: const ValueKey('expiry-label-check-line'),
-            textAlign: TextAlign.center,
-            style: theme.textTheme.titleSmall?.copyWith(
-              fontWeight: FontWeight.w700,
-            ),
-          ),
           _Heading(s.positionHeading),
           Text(s.positionHint, style: theme.textTheme.bodySmall),
           const SizedBox(height: 8),
@@ -252,14 +356,20 @@ class _ExpiryLabelScreenState extends ConsumerState<ExpiryLabelScreen> {
                   lessTooltip: s.left,
                   moreIcon: Icons.chevron_right,
                   moreTooltip: s.right,
-                  onLess: () => _updateSettings(_settings.copyWith(
-                    offsetXmm: _settings.offsetXmm -
-                        ExpiryLabelSettings.offsetStepMm,
-                  )),
-                  onMore: () => _updateSettings(_settings.copyWith(
-                    offsetXmm: _settings.offsetXmm +
-                        ExpiryLabelSettings.offsetStepMm,
-                  )),
+                  onLess: () => _updateSettings(
+                    _settings.copyWith(
+                      offsetXmm:
+                          _settings.offsetXmm -
+                          ExpiryLabelSettings.offsetStepMm,
+                    ),
+                  ),
+                  onMore: () => _updateSettings(
+                    _settings.copyWith(
+                      offsetXmm:
+                          _settings.offsetXmm +
+                          ExpiryLabelSettings.offsetStepMm,
+                    ),
+                  ),
                 ),
                 _Nudger(
                   label: s.vertical,
@@ -268,14 +378,20 @@ class _ExpiryLabelScreenState extends ConsumerState<ExpiryLabelScreen> {
                   lessTooltip: s.up,
                   moreIcon: Icons.add,
                   moreTooltip: s.down,
-                  onLess: () => _updateSettings(_settings.copyWith(
-                    offsetYmm: _settings.offsetYmm -
-                        ExpiryLabelSettings.offsetStepMm,
-                  )),
-                  onMore: () => _updateSettings(_settings.copyWith(
-                    offsetYmm: _settings.offsetYmm +
-                        ExpiryLabelSettings.offsetStepMm,
-                  )),
+                  onLess: () => _updateSettings(
+                    _settings.copyWith(
+                      offsetYmm:
+                          _settings.offsetYmm -
+                          ExpiryLabelSettings.offsetStepMm,
+                    ),
+                  ),
+                  onMore: () => _updateSettings(
+                    _settings.copyWith(
+                      offsetYmm:
+                          _settings.offsetYmm +
+                          ExpiryLabelSettings.offsetStepMm,
+                    ),
+                  ),
                 ),
               ],
             ),
@@ -366,6 +482,68 @@ class _ExpiryLabelScreenState extends ConsumerState<ExpiryLabelScreen> {
     );
   }
 
+  List<Widget> _freeTextSection(ExpiryLabelStrings s, ThemeData theme) {
+    return [
+      if (_recent.isNotEmpty) ...[
+        _Heading(s.recentHeading),
+        Wrap(
+          spacing: 8,
+          runSpacing: 4,
+          children: [
+            for (final r in _recent)
+              ActionChip(
+                label: Text(r.join(' · '), overflow: TextOverflow.ellipsis),
+                onPressed: () => _useRecent(r),
+              ),
+          ],
+        ),
+      ],
+      _Heading(s.textHeading),
+      for (var i = 0; i < _textLineCount; i++)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: TextField(
+            key: ValueKey('label-line-$i'),
+            controller: _lineCtrls[i],
+            maxLength: 40,
+            textInputAction: i < _textLineCount - 1
+                ? TextInputAction.next
+                : TextInputAction.done,
+            decoration: InputDecoration(
+              labelText: s.lineHint(i + 1),
+              border: const OutlineInputBorder(),
+              isDense: true,
+              counterText: '',
+            ),
+          ),
+        ),
+      Row(
+        children: [
+          Expanded(child: Text(s.textHint, style: theme.textTheme.bodySmall)),
+          TextButton(onPressed: _clearText, child: Text(s.clearText)),
+        ],
+      ),
+      SwitchListTile(
+        key: const ValueKey('label-add-date'),
+        contentPadding: EdgeInsets.zero,
+        value: _addDate,
+        title: Text(s.addDate),
+        onChanged: (v) => setState(() => _addDate = v),
+      ),
+      if (_addDate)
+        SegmentedButton<int>(
+          segments: [
+            ButtonSegment(value: -1, label: Text(s.yesterday)),
+            ButtonSegment(value: 0, label: Text(s.today)),
+            ButtonSegment(value: 1, label: Text(s.tomorrow)),
+          ],
+          selected: {_dayShift},
+          showSelectedIcon: false,
+          onSelectionChanged: (v) => setState(() => _dayShift = v.first),
+        ),
+    ];
+  }
+
   Future<void> _openSettings() async {
     await showModalBottomSheet<void>(
       context: context,
@@ -385,8 +563,10 @@ class _ExpiryLabelScreenState extends ConsumerState<ExpiryLabelScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text(s.settingsTitle,
-                      style: Theme.of(ctx).textTheme.titleLarge),
+                  Text(
+                    s.settingsTitle,
+                    style: Theme.of(ctx).textTheme.titleLarge,
+                  ),
                   _Heading(s.languageHeading),
                   for (final l in LabelPrinterLanguage.values)
                     RadioListTile<LabelPrinterLanguage>(
@@ -396,11 +576,12 @@ class _ExpiryLabelScreenState extends ConsumerState<ExpiryLabelScreen> {
                       title: Text(s.language(l)),
                       contentPadding: EdgeInsets.zero,
                       // ignore: deprecated_member_use
-                      onChanged: (v) =>
-                          apply(_settings.copyWith(language: v)),
+                      onChanged: (v) => apply(_settings.copyWith(language: v)),
                     ),
-                  Text(s.languageHint,
-                      style: Theme.of(ctx).textTheme.bodySmall),
+                  Text(
+                    s.languageHint,
+                    style: Theme.of(ctx).textTheme.bodySmall,
+                  ),
                   const SizedBox(height: 8),
                   SwitchListTile(
                     value: _settings.flip,
@@ -419,10 +600,12 @@ class _ExpiryLabelScreenState extends ConsumerState<ExpiryLabelScreen> {
                       lessTooltip: '-',
                       moreIcon: Icons.add,
                       moreTooltip: '+',
-                      onLess: () => apply(_settings.copyWith(
-                          gapMm: _settings.gapMm - 0.5)),
-                      onMore: () => apply(_settings.copyWith(
-                          gapMm: _settings.gapMm + 0.5)),
+                      onLess: () => apply(
+                        _settings.copyWith(gapMm: _settings.gapMm - 0.5),
+                      ),
+                      onMore: () => apply(
+                        _settings.copyWith(gapMm: _settings.gapMm + 0.5),
+                      ),
                     ),
                   ),
                   const SizedBox(height: 12),
@@ -433,8 +616,10 @@ class _ExpiryLabelScreenState extends ConsumerState<ExpiryLabelScreen> {
                     label: Text(s.testPrint),
                   ),
                   const SizedBox(height: 4),
-                  Text(s.testPrintHint,
-                      style: Theme.of(ctx).textTheme.bodySmall),
+                  Text(
+                    s.testPrintHint,
+                    style: Theme.of(ctx).textTheme.bodySmall,
+                  ),
                   const SizedBox(height: 12),
                   FilledButton(
                     onPressed: () => Navigator.pop(ctx),
@@ -459,9 +644,9 @@ class _Heading extends StatelessWidget {
     padding: const EdgeInsets.only(top: 18, bottom: 8),
     child: Text(
       text,
-      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-        fontWeight: FontWeight.w700,
-      ),
+      style: Theme.of(
+        context,
+      ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
     ),
   );
 }
@@ -472,11 +657,13 @@ class _Heading extends StatelessWidget {
 class _LabelPreview extends StatelessWidget {
   const _LabelPreview({
     required this.lines,
+    required this.spacedLines,
     required this.offsetXmm,
     required this.offsetYmm,
   });
 
   final List<String> lines;
+  final int spacedLines;
   final double offsetXmm;
   final double offsetYmm;
 
@@ -510,7 +697,7 @@ class _LabelPreview extends StatelessWidget {
                       offset: Offset(offsetXmm * pxPerMm, offsetYmm * pxPerMm),
                       child: CustomPaint(
                         size: Size.infinite,
-                        painter: _LabelPainter(lines),
+                        painter: _LabelPainter(lines, spacedLines),
                       ),
                     ),
                   ),
@@ -577,17 +764,19 @@ class _Nudger extends StatelessWidget {
 }
 
 class _LabelPainter extends CustomPainter {
-  _LabelPainter(this.lines);
+  _LabelPainter(this.lines, this.spacedLines);
   final List<String> lines;
+  final int spacedLines;
 
   @override
   void paint(Canvas canvas, Size size) {
     canvas.scale(size.width / ExpiryLabelSettings.widthDots);
-    ExpiryLabelRenderer.paintContent(canvas, lines);
+    ExpiryLabelRenderer.paintContent(canvas, lines, spacedLines: spacedLines);
   }
 
   @override
-  bool shouldRepaint(_LabelPainter old) => !_sameLines(old.lines, lines);
+  bool shouldRepaint(_LabelPainter old) =>
+      old.spacedLines != spacedLines || !_sameLines(old.lines, lines);
 
   static bool _sameLines(List<String> a, List<String> b) {
     if (a.length != b.length) return false;

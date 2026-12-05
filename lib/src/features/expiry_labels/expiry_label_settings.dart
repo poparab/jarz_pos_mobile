@@ -66,8 +66,16 @@ class ExpiryLabelSettings {
   }) {
     return ExpiryLabelSettings(
       language: language ?? this.language,
-      offsetXmm: _clampD(offsetXmm ?? this.offsetXmm, -maxOffsetXmm, maxOffsetXmm),
-      offsetYmm: _clampD(offsetYmm ?? this.offsetYmm, -maxOffsetYmm, maxOffsetYmm),
+      offsetXmm: _clampD(
+        offsetXmm ?? this.offsetXmm,
+        -maxOffsetXmm,
+        maxOffsetXmm,
+      ),
+      offsetYmm: _clampD(
+        offsetYmm ?? this.offsetYmm,
+        -maxOffsetYmm,
+        maxOffsetYmm,
+      ),
       gapMm: _clampD(gapMm ?? this.gapMm, 0, 10),
       flip: flip ?? this.flip,
       lastCount: (lastCount ?? this.lastCount).clamp(1, maxCount).toInt(),
@@ -118,6 +126,30 @@ class ExpiryLabelSettingsStore {
     } catch (_) {
       return const ExpiryLabelSettings();
     }
+  }
+
+  static const _recentKey = 'recent_free_text_v1';
+  static const maxRecent = 12;
+
+  /// Free-text labels printed before, newest first, so "Savoyardi" is one tap
+  /// rather than retyped every time.
+  Future<List<List<String>>> loadRecent() async {
+    try {
+      final raw = (await _box()).get(_recentKey);
+      if (raw is! List) return [];
+      return [
+        for (final e in raw)
+          if (e is List) [for (final l in e) l.toString()],
+      ];
+    } catch (_) {
+      return [];
+    }
+  }
+
+  Future<void> saveRecent(List<List<String>> recent) async {
+    try {
+      await (await _box()).put(_recentKey, recent.take(maxRecent).toList());
+    } catch (_) {}
   }
 
   Future<void> save(ExpiryLabelSettings s) async {

@@ -46,8 +46,7 @@ class ExpiryLabelContent {
   String get prodLine => 'Prod: ${formatLabelDate(productionDate)}';
   String get expLine => 'Exp: ${formatLabelDate(expiryDate)}';
   String get fridgeLine => 'Valid ${product.fridgeDays} days in fridge';
-  String get freezerLine =>
-      'Valid ${product.freezerMonths} months in freezer';
+  String get freezerLine => 'Valid ${product.freezerMonths} months in freezer';
 
   List<String> get lines => [prodLine, expLine, fridgeLine, freezerLine];
 }
@@ -63,8 +62,10 @@ DateTime dateOnly(DateTime d) => DateTime(d.year, d.month, d.day);
 DateTime expiryFor(DateTime productionDate, ExpiryProduct product) {
   final prod = dateOnly(productionDate);
   return dateOnly(
-    addMonthsClamped(prod, product.freezerMonths)
-        .subtract(const Duration(days: 1)),
+    addMonthsClamped(
+      prod,
+      product.freezerMonths,
+    ).subtract(const Duration(days: 1)),
   );
 }
 
