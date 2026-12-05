@@ -41,7 +41,11 @@ class _FakeRecipeBookService extends RecipeBookService {
   Future<JarFamily> getJarFamily(String family) async {
     requestedFamilies.add(family);
     return JarFamily.fromJson(
-      family == 'Carrot cake' ? kCarrotFamilyJson : kTiramisuFamilyJson,
+      family == 'Carrot cake'
+          ? kCarrotFamilyJson
+          : family == 'Tiramisu prep'
+          ? {...kTiramisuFamilyJson, 'prep': _kTiramisuPrep}
+          : kTiramisuFamilyJson,
     );
   }
 }
@@ -398,6 +402,47 @@ void main() {
       );
     });
 
+    testWidgets('prep lists the bowl amounts, totals once a run is typed', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        const RecipeJarFamilyScreen(family: 'Tiramisu prep'),
+        width: 390,
+      );
+
+      expect(find.byKey(const ValueKey('jar-prep')), findsOneWidget);
+      expect(find.text('Prep'), findsOneWidget);
+      expect(find.text('Coffee'), findsOneWidget);
+      expect(find.text('Water'), findsOneWidget);
+      expect(find.text('= Liquid coffee'), findsOneWidget);
+      expect(find.text('= Cream'), findsOneWidget);
+      expect(find.text('43.3'), findsOneWidget); // Large water, per jar
+      expect(find.text('Total'), findsNothing);
+
+      await tester.enterText(
+        find.byKey(const ValueKey('jar-count-Small')),
+        '10',
+      );
+      await tester.enterText(
+        find.byKey(const ValueKey('jar-count-Medium')),
+        '5',
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('350 g'), findsOneWidget); // water 10 × 20 + 5 × 30
+      expect(find.text('210 g'), findsOneWidget); // liquid 10 × 12 + 5 × 18
+    });
+
+    testWidgets('a family without prep shows no prep table', (tester) async {
+      await _pump(
+        tester,
+        const RecipeJarFamilyScreen(family: 'Tiramisu'),
+        width: 390,
+      );
+      expect(find.byKey(const ValueKey('jar-prep')), findsNothing);
+    });
+
     testWidgets('planning a run adds the Total column', (tester) async {
       await _pump(
         tester,
@@ -492,3 +537,36 @@ void main() {
     });
   });
 }
+
+const _kTiramisuPrep = [
+  {
+    'title': 'Coffee',
+    'title_ar': 'القهوة',
+    'rows': [
+      {
+        'label': 'Coffee grinds',
+        'grams': {'Small': 4, 'Medium': 6, 'Large': 8.667},
+      },
+      {
+        'label': 'Water',
+        'grams': {'Small': 20, 'Medium': 30, 'Large': 43.333},
+      },
+      {
+        'label': 'Liquid coffee',
+        'result': true,
+        'grams': {'Small': 12, 'Medium': 18, 'Large': 26},
+      },
+    ],
+  },
+  {
+    'title': 'Cream',
+    'rows': [
+      {
+        'label': 'Cream',
+        'result': true,
+        'grams': {'Small': 46.667, 'Medium': 70, 'Large': 97},
+      },
+    ],
+  },
+  {'title': 'Empty step', 'rows': []},
+];

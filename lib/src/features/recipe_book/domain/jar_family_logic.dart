@@ -92,9 +92,13 @@ String formatRunAmount(double value, String unit) =>
     : formatIngredientAmount(value, unit);
 
 /// What a planned run needs of one assembly layer: Σ count × grams per jar.
-double assemblyRowRunTotal(JarAssemblyRow row, Map<String, double> counts) {
+double assemblyRowRunTotal(JarAssemblyRow row, Map<String, double> counts) =>
+    gramsRunTotal(row.grams, counts);
+
+/// Σ count × grams per jar, over the sizes with a positive count.
+double gramsRunTotal(Map<String, double> grams, Map<String, double> counts) {
   var sum = 0.0;
-  for (final e in row.grams.entries) {
+  for (final e in grams.entries) {
     final c = counts[e.key] ?? 0;
     if (c > 0 && !c.isNaN && !c.isInfinite) sum += c * e.value;
   }

@@ -166,6 +166,13 @@ class RecipeBookStrings {
   String get hour => _t('h', 'س');
   String get minute => _t('min', 'د');
 
+  // ── Prep (bowl amounts before filling) ──
+  String get prepTitle => _t('Prep', 'التحضير');
+  String get prepRunHint => _t(
+    'Grams per jar. Type the jars under Plan a run for the totals.',
+    'جرام لكل برطمان. اكتب عدد البرطمانات في "خطط تشغيلة" للإجمالي.',
+  );
+
   // ── Layers & editing (v3) ──
   String get layersPerJar => _t('Layers per jar', 'طبقات البرطمان');
   String get layersFillOrder =>

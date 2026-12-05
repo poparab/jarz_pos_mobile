@@ -513,6 +513,7 @@ class JarFamily {
     this.packaging = const <JarLayer>[],
     this.canEdit = false,
     this.assembly = const JarAssembly(),
+    this.prep = const <JarPrepStep>[],
   });
 
   factory JarFamily.fromJson(Map<String, dynamic> json) => JarFamily(
@@ -525,7 +526,15 @@ class JarFamily {
     assembly: json['assembly'] is Map
         ? JarAssembly.fromJson(Map<String, dynamic>.from(json['assembly']))
         : const JarAssembly(),
+    prep: [
+      for (final step in _mapList(json['prep'], JarPrepStep.fromJson))
+        if (step.rows.isNotEmpty) step,
+    ],
   );
+
+  /// The bowl prep before the jars are filled (coffee, sugar, cream ...),
+  /// grams per jar per size. Empty for a family the server has none for.
+  final List<JarPrepStep> prep;
 
   final String family;
   final String? track;
@@ -646,6 +655,63 @@ class JarLayer {
 
   /// Packaging only: the real item each size uses (size -> item name).
   final Map<String, String> items;
+}
+
+/// `get_jar_family().prep[]`: one prep step, amounts only.
+@immutable
+class JarPrepStep {
+  const JarPrepStep({
+    required this.title,
+    this.titleAr,
+    this.rows = const <JarPrepRow>[],
+  });
+
+  factory JarPrepStep.fromJson(Map<String, dynamic> json) => JarPrepStep(
+    title: _str(json['title']),
+    titleAr: _optStr(json['title_ar']),
+    rows: [
+      for (final row in _mapList(json['rows'], JarPrepRow.fromJson))
+        if (row.grams.isNotEmpty) row,
+    ],
+  );
+
+  final String title;
+  final String? titleAr;
+  final List<JarPrepRow> rows;
+}
+
+/// One amount of a prep step: grams per jar, by size.
+@immutable
+class JarPrepRow {
+  const JarPrepRow({
+    required this.label,
+    this.labelAr,
+    this.isResult = false,
+    this.grams = const <String, double>{},
+  });
+
+  factory JarPrepRow.fromJson(Map<String, dynamic> json) {
+    final raw = json['grams'];
+    return JarPrepRow(
+      label: _str(json['label']),
+      labelAr: _optStr(json['label_ar']),
+      isResult: _bool(json['result']),
+      grams: {
+        if (raw is Map)
+          for (final e in raw.entries)
+            if (_optNum(e.value) != null) e.key.toString(): _optNum(e.value)!,
+      },
+    );
+  }
+
+  final String label;
+  final String? labelAr;
+
+  /// The "=" line of a step (what the step makes), not something added.
+  final bool isResult;
+
+  /// Size → grams per jar.
+  final Map<String, double> grams;
 }
 
 // ── tolerant parsing ──────────────────────────────────────────────────────

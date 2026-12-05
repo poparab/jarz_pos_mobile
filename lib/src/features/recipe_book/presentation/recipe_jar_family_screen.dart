@@ -182,6 +182,10 @@ class _RecipeJarFamilyScreenState extends ConsumerState<RecipeJarFamilyScreen> {
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
           children: [
+            if (family.prep.isNotEmpty) ...[
+              _PrepSection(family: family, counts: _counts),
+              const SizedBox(height: 22),
+            ],
             _LayersSection(
               family: family,
               counts: _counts,
@@ -289,6 +293,107 @@ TextStyle? _numberStyle(BuildContext context, {bool bold = false}) =>
 
 /// "—" for an amount that does not exist.
 const String _none = '—';
+
+/// The bowl prep before filling, amounts only: numbered steps, sizes across,
+/// a Total column once a run is planned. An "=" row is what the step makes.
+class _PrepSection extends StatelessWidget {
+  const _PrepSection({required this.family, required this.counts});
+
+  final JarFamily family;
+  final Map<String, double> counts;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = RecipeBookStrings.of(context);
+    final theme = Theme.of(context);
+    final quiet = theme.textTheme.bodySmall?.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+    );
+    final showTotal = counts.values.any((c) => c > 0);
+    final sizes = [for (final size in family.sizes) size.size];
+    final header = theme.textTheme.labelMedium?.copyWith(
+      fontWeight: FontWeight.w600,
+    );
+
+    String cell(double? grams) =>
+        grams == null ? _none : formatGramsNumber(grams);
+
+    Widget row(JarPrepRow r) {
+      final label = s.isAr ? (r.labelAr ?? r.label) : r.label;
+      final run = gramsRunTotal(r.grams, counts);
+      return _TableRow(
+        label: Padding(
+          padding: const EdgeInsetsDirectional.only(start: 22),
+          child: Text(
+            r.isResult ? '= $label' : label,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: r.isResult
+                ? _numberStyle(context, bold: true)
+                : theme.textTheme.bodyMedium,
+          ),
+        ),
+        cells: [
+          for (final size in sizes) _Num(cell(r.grams[size]), bold: r.isResult),
+        ],
+        total: showTotal
+            ? _Num(run > 0 ? formatWeight(run) : _none, bold: r.isResult)
+            : null,
+      );
+    }
+
+    return Column(
+      key: const ValueKey('jar-prep'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(s.prepTitle, style: theme.textTheme.titleSmall),
+        const SizedBox(height: 4),
+        _TableRow(
+          label: const SizedBox.shrink(),
+          cells: [
+            for (final size in sizes)
+              Text(
+                s.size(size),
+                textAlign: TextAlign.end,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: header,
+              ),
+          ],
+          total: showTotal
+              ? Text(s.total, textAlign: TextAlign.end, style: header)
+              : null,
+        ),
+        for (var i = 0; i < family.prep.length; i++) ...[
+          const Divider(height: 1),
+          Padding(
+            padding: const EdgeInsets.only(top: 8, bottom: 2),
+            child: Row(
+              children: [
+                SizedBox(width: 22, child: Text('${i + 1}', style: quiet)),
+                Expanded(
+                  child: Text(
+                    s.isAr
+                        ? (family.prep[i].titleAr ?? family.prep[i].title)
+                        : family.prep[i].title,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          for (final r in family.prep[i].rows) row(r),
+        ],
+        if (!showTotal) ...[
+          const SizedBox(height: 4),
+          Text(s.prepRunHint, style: quiet),
+        ],
+      ],
+    );
+  }
+}
 
 /// The prepared layers of a jar in fill order. Aligned sizes share one table
 /// (layers down, sizes across, a "Filled jar" total at the foot); sizes whose
