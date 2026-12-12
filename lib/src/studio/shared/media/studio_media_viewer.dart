@@ -283,6 +283,9 @@ class _ZoomableImageState extends State<_ZoomableImage> {
             fit: BoxFit.contain,
             showErrorLabel: true,
             errorIcon: Icons.broken_image_outlined,
+            // Full screen and zoomable: sharper than a tile, still not the
+            // 4K original (decoded, that is 33 MB or more per picture).
+            maxDecodePx: 2048,
           ),
         ),
       ),
