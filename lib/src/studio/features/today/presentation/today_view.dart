@@ -1,6 +1,8 @@
 import '../../../shared/studio_chips.dart';
 import '../../../shared/layout/studio_layout.dart';
 import 'package:flutter/material.dart';
+import '../../../core/frame/studio_frame.dart';
+import '../../review_ws/waiting_for_review.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../shared/person_text.dart';
@@ -37,8 +39,10 @@ import 'today_strings.dart';
 import '../../../shared/studio_error_text.dart';
 import '../../../shared/hide_stories.dart';
 import '../../paid/presentation/paid_results_screen.dart';
+import '../../library/presentation/library_snapshot_card.dart';
 import '../../pieces/presentation/ready_card.dart';
 import '../../../shared/posted_group.dart';
+import '../../jobs/presentation/jobs_waiting_line.dart';
 
 /// Whether the person may add tasks. The contract has no flag for it (only
 /// the founder and the marketing lead may call `today.task_create`), so this
@@ -173,8 +177,17 @@ class TodayBody extends ConsumerWidget {
     return Column(
       children: [
         const HideStoriesChip(),
-        if (!other) const ReadyCountCard(),
+        if (!other)
+          Consumer(
+            builder: (context, ref, _) =>
+                ref.watch(studioFrameOnProvider) &&
+                    ref.watch(todayProvider).valueOrNull?.librarySnapshot !=
+                        null
+                ? const LibrarySnapshotCard()
+                : const ReadyCountCard(),
+          ),
         if (!other && role == StudioRole.founder) const PaidWeekCard(),
+        if (!other && role == StudioRole.founder) const JobsWaitingLine(),
         Expanded(child: lines),
       ],
     );
@@ -746,9 +759,16 @@ class _TodayLineTileState extends ConsumerState<TodayLineTile> {
     final doneNote = ref.watch(todayDoneNotesProvider)[line.id];
     // Only the actions a line can run in place or open its screen for, with a
     // label; a code this app does not know is left out, never shown raw.
+    // The new frame keeps Approve in Review only: the line says who waits
+    // and links to that exact item.
+    final frameOn = ref.watch(studioFrameOnProvider);
+    final approveInReview = frameOn && line.actions.contains('approve');
     final buttons = [
       for (final a in line.actions)
-        if (a != 'open' && _lineActions.contains(a) && t.actionLabel(a) != null)
+        if (a != 'open' &&
+            !(approveInReview && a == 'approve') &&
+            _lineActions.contains(a) &&
+            t.actionLabel(a) != null)
           a,
     ];
     final bar = levelColor(line.level);
@@ -874,6 +894,13 @@ class _TodayLineTileState extends ConsumerState<TodayLineTile> {
                     ),
                   ],
                 ),
+                if (approveInReview && doneNote == null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: StudioSpacing.sm),
+                    child: WaitingForReview(
+                      versionId: line.ref?.name ?? line.id,
+                    ),
+                  ),
                 if (doneNote != null)
                   Padding(
                     padding: const EdgeInsets.only(top: StudioSpacing.sm),

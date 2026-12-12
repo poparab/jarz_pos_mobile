@@ -46,11 +46,34 @@ class IdeasRepository {
   }) =>
       _api.ideasUpdate(ideaId: id, fields: fields, baseModified: baseModified);
 
+  /// [use] is the wire value of the piece's use (`Feed only`, `Paid only` ...).
+  /// The server takes it as optional now and will require it: a kept idea
+  /// becomes a piece, and a piece has a use from creation. The typed call has
+  /// no `use` parameter yet, so with one the raw call is made.
   Future<IdeaKeepResult> keep(
     String id, {
     String? assignee,
+    String? use,
     String? requestId,
-  }) => _api.ideasKeep(ideaId: id, assignee: assignee, requestId: requestId);
+  }) async {
+    if (use == null) {
+      return _api.ideasKeep(
+        ideaId: id,
+        assignee: assignee,
+        requestId: requestId,
+      );
+    }
+    final d = await _api.call(
+      'jarz_social.api.studio.ideas.keep',
+      params: {
+        'idea_id': id,
+        if (assignee != null) 'assignee': assignee,
+        'use': use,
+        'request_id': requestId ?? newRequestId(),
+      },
+    );
+    return IdeaKeepResult.fromJson(Map<String, dynamic>.from(d as Map));
+  }
 
   Future<StudioIdea> drop(String id, String reason, {String? requestId}) =>
       _api.ideasDrop(ideaId: id, reason: reason, requestId: requestId);
@@ -84,12 +107,14 @@ class IdeasNotifier extends PagedNotifier<StudioIdea> {
   Future<PieceSummary?> keep(
     String id, {
     String? assignee,
+    String? use,
     String? requestId,
   }) async {
     final r = await mutate<IdeaKeepResult>(
       match: (i) => i.id == id,
       optimistic: (i) => i.copyWith(status: IdeaStatus.kept, actions: const []),
-      call: () => _repo.keep(id, assignee: assignee, requestId: requestId),
+      call: () =>
+          _repo.keep(id, assignee: assignee, use: use, requestId: requestId),
       toItem: (r) => r.idea,
       fromCurrent: _parse,
     );

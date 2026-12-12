@@ -3,6 +3,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jarz_pos/src/studio/core/config/studio_config.dart';
+import 'package:jarz_pos/src/studio/core/frame/studio_frame.dart';
 import 'package:jarz_pos/src/studio/core/l10n/studio_labels.dart';
 import 'package:jarz_pos/src/studio/core/l10n/studio_locale.dart';
 import 'package:jarz_pos/src/studio/core/l10n/studio_strings.dart';
@@ -34,6 +35,7 @@ Future<ProviderContainer> _app(
     ProviderScope(
       overrides: [
         studioFakeProvider.overrideWithValue(true),
+        studioFrameOverrideProvider.overrideWithValue(false),
         studioApiProvider.overrideWithValue(api),
         studioFakeRoleProvider.overrideWithValue(api.role),
         studioLocaleProvider.overrideWith((ref) => Locale(locale)),

@@ -7,6 +7,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:jarz_pos/src/studio/core/frame/studio_frame.dart';
 import 'package:jarz_pos/src/studio/core/config/studio_config.dart';
 import 'package:jarz_pos/src/studio/core/l10n/studio_locale.dart';
 import 'package:jarz_pos/src/studio/core/l10n/studio_strings.dart';
@@ -137,6 +138,7 @@ Future<ProviderContainer> pumpMore(
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
+        studioFrameOverrideProvider.overrideWithValue(false),
         studioApiProvider.overrideWithValue(
           api ?? FakeStudioApi(delay: Duration.zero),
         ),
@@ -175,7 +177,7 @@ Future<({ProviderContainer container, GoRouter router})> pumpMoreRouter(
   String location = '/more',
   StudioApi? api,
   String locale = 'en',
-  Size size = const Size(360, 740),
+  Size size = const Size(360, 800),
   List<Uri>? opened,
   bool fake = true,
 }) async {
@@ -209,6 +211,7 @@ Future<({ProviderContainer container, GoRouter router})> pumpMoreRouter(
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
+        studioFrameOverrideProvider.overrideWithValue(false),
         studioApiProvider.overrideWithValue(
           api ?? FakeStudioApi(delay: Duration.zero),
         ),

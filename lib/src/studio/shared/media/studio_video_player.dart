@@ -31,9 +31,18 @@ class StudioVideoPlayer extends ConsumerStatefulWidget {
     this.showControls = true,
     this.fit = BoxFit.contain,
     this.onTap,
+    this.playing,
+    this.onPlayingChanged,
   });
 
   final StudioMedia media;
+
+  /// Controlled play state (the Review workspace plays an AR and an EN video
+  /// with one button). When set, it is the play state: a tap or the play
+  /// button asks [onPlayingChanged] instead of toggling by itself, and the
+  /// video keeps its place while paused. Null: the player decides, as before.
+  final bool? playing;
+  final ValueChanged<bool>? onPlayingChanged;
 
   /// This is the video on screen. Only an active video plays.
   final bool active;
@@ -70,7 +79,10 @@ class _StudioVideoPlayerState extends ConsumerState<StudioVideoPlayer>
   String get _key => widget.media.id;
   Uri get _url => Uri.parse(widget.media.feedUrl ?? widget.media.url);
   bool get _wants =>
-      (widget.active && widget.autoplay) || widget.prefetch || _started;
+      (widget.active && widget.autoplay) ||
+      widget.prefetch ||
+      _started ||
+      (widget.active && widget.playing != null);
 
   @override
   void initState() {
@@ -226,7 +238,7 @@ class _StudioVideoPlayerState extends ConsumerState<StudioVideoPlayer>
       _visible &&
       _tickerOn &&
       _foreground &&
-      (_userPlay ?? widget.autoplay);
+      (widget.playing ?? _userPlay ?? widget.autoplay);
 
   void _applyPlayback() {
     final c = _slot?.controller;
@@ -241,6 +253,10 @@ class _StudioVideoPlayerState extends ConsumerState<StudioVideoPlayer>
 
   void _toggle() {
     widget.onTap?.call();
+    if (widget.playing != null) {
+      widget.onPlayingChanged?.call(!widget.playing!);
+      return;
+    }
     final playing = _slot?.controller?.value.isPlaying ?? false;
     setState(() {
       _userPlay = !(playing && _shouldPlay);

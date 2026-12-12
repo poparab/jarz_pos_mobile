@@ -175,6 +175,10 @@ def gen_models():
         d = shape_dart(name)
         params = []
         for f, t, note in cf.parse_shape(name):
+            # `name?: T` is an optional key (contract 1.14 additions): an older server leaves it out.
+            opt = f.endswith("?")
+            if opt:
+                f = f[:-1]
             fn = field_name(f)
             ann = []
             if fn != f:
@@ -182,8 +186,16 @@ def gen_models():
             e = enum_of(t)
             if e:
                 ann.append("unknownEnumValue: %s.unknown" % enum_dart(e))
-            a = ("@JsonKey(%s) " % ", ".join(ann)) if ann else ""
             ty = dart_type(t)
+            a = ""
+            if f in ("platforms", "platform_status") and not ty.endswith("?"):
+                ty += "?"  # absent or empty from an older server (switch fixes)
+            if f in ("for_ads", "group_label"):
+                ann.append("includeIfNull: false")
+            if opt and not ty.endswith("?") and ty != "dynamic":
+                ty += "?"  # an older server leaves the key out; callers read it as null
+                if "includeIfNull: false" not in ann:
+                    ann.append("includeIfNull: false")
             nullable = ty.endswith("?") or ty == "dynamic"
             req = "" if nullable else "required "
             if f == "answer_kind":
@@ -193,7 +205,8 @@ def gen_models():
                 # An older server (before contract 1.13) omits the count: read it as 0.
                 req = "@Default(0) "
             doc = ("    /// %s\n" % note) if note else ""
-            params.append("%s    %s%s%s %s," % (doc, a, req, ty, fn))
+            jk = ("@JsonKey(%s) " % ", ".join(ann)) if ann else ""
+            params.append("%s    %s%s%s%s %s," % (doc, jk, a, req, ty, fn))
         impl = " implements PageLike<PieceSummary>" if name == "PieceListPage" else ""
         body.append("/// Contract shape `%s`.\n@freezed\nabstract class %s with _$%s%s {\n  @JsonSerializable(explicitToJson: true)\n  const factory %s({\n%s\n  }) = _%s;\n\n  factory %s.fromJson(Map<String, dynamic> json) =>\n      _$%sFromJson(json);\n}\n"
                     % (name, d, d, impl, d, "\n".join(params), d, d, d))
@@ -214,6 +227,9 @@ def gen_models():
 # ----------------------------------------------------------------------------- endpoints
 def parse_endpoints():
     s = MD[MD.index("## 3. Endpoints"):MD.index("### 3.18")]
+    # 1.14: section 3.19 (review) sits after the service group (3.18), which stays out.
+    if "### 3.19" in MD:
+        s += MD[MD.index("### 3.19"):MD.index("## 4. Coverage")]
     eps = {}
     for m in re.finditer(r"^#### `([\w.]+)`  \((GET|POST)\)\n(.*?)(?=^#### |^### |\Z)", s, re.S | re.M):
         key, verb, block = m.groups()

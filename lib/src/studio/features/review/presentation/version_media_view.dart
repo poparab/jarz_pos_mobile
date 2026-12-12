@@ -4,6 +4,7 @@ import '../../../core/theme/studio_tokens.dart';
 import '../../../data/models/studio_enums.dart';
 import '../../../data/models/studio_models.dart';
 import '../../../shared/media/studio_media_widgets.dart';
+import '../../../shared/media/studio_pager.dart';
 import '../review_strings.dart';
 import 'review_helpers.dart';
 
@@ -146,66 +147,59 @@ class _VersionMediaViewState extends State<VersionMediaView> {
         _frame(
           context,
           ratio,
-          PageView.builder(
-            key: const ValueKey('media-pages'),
-            controller: _pc,
-            itemCount: media.length,
-            onPageChanged: (i) => setState(() => _page = i),
-            itemBuilder: (_, i) => Stack(
-              fit: StackFit.expand,
-              children: [
-                media[i].kind == MediaKind.video
-                    ? StudioVideoPlayer(media: media[i], active: i == _page)
-                    : StudioThumb(
-                        media: media[i],
-                        fit: BoxFit.contain,
-                        radius: BorderRadius.zero,
-                      ),
-                if (media[i].kind != MediaKind.video)
-                  Positioned.fill(
-                    child: GestureDetector(
-                      key: ValueKey('open-${media[i].id}'),
-                      behavior: HitTestBehavior.opaque,
-                      onTap: () => openStudioMediaViewer(
-                        context,
-                        items: media,
-                        initialIndex: i,
+          StudioPagerNav(
+            count: media.length,
+            index: _page,
+            onGo: (i) => studioPagerGo(_pc, i),
+            child: PageView.builder(
+              key: const ValueKey('media-pages'),
+              controller: _pc,
+              itemCount: media.length,
+              onPageChanged: (i) => setState(() => _page = i),
+              itemBuilder: (_, i) => Stack(
+                fit: StackFit.expand,
+                children: [
+                  media[i].kind == MediaKind.video
+                      ? StudioVideoPlayer(media: media[i], active: i == _page)
+                      : StudioThumb(
+                          media: media[i],
+                          fit: BoxFit.contain,
+                          radius: BorderRadius.zero,
+                        ),
+                  if (media[i].kind != MediaKind.video)
+                    Positioned.fill(
+                      child: GestureDetector(
+                        key: ValueKey('open-${media[i].id}'),
+                        behavior: HitTestBehavior.opaque,
+                        onTap: () => openStudioMediaViewer(
+                          context,
+                          items: media,
+                          initialIndex: i,
+                        ),
                       ),
                     ),
-                  ),
-                if (i < files.length && files[i].lang != null)
-                  PositionedDirectional(
-                    start: StudioSpacing.sm,
-                    top: StudioSpacing.sm,
-                    child: _LangTag(
-                      text: switch (files[i].lang) {
-                        StudioLang.ar => t.langAr,
-                        StudioLang.en => t.langEn,
-                        _ => '',
-                      },
+                  if (i < files.length && files[i].lang != null)
+                    PositionedDirectional(
+                      start: StudioSpacing.sm,
+                      top: StudioSpacing.sm,
+                      child: _LangTag(
+                        text: switch (files[i].lang) {
+                          StudioLang.ar => t.langAr,
+                          StudioLang.en => t.langEn,
+                          _ => '',
+                        },
+                      ),
                     ),
-                  ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
-        const SizedBox(height: StudioSpacing.sm),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            for (var i = 0; i < media.length; i++)
-              Container(
-                width: 8,
-                height: 8,
-                margin: const EdgeInsets.symmetric(horizontal: 3),
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: i == _page
-                      ? StudioColors.berryPink
-                      : StudioColors.border,
-                ),
-              ),
-          ],
+        const SizedBox(height: StudioSpacing.xs),
+        StudioPagerDots(
+          count: media.length,
+          index: _page,
+          onSelected: (i) => studioPagerGo(_pc, i),
         ),
       ],
     );
@@ -228,12 +222,17 @@ class _VersionMediaViewState extends State<VersionMediaView> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         if (shownMedia != null)
-          _single(
-            context,
-            t,
-            shownMedia,
-            shownIndex < 0 ? 0 : shownIndex,
-            media,
+          StudioPagerNav(
+            count: frames.length,
+            index: frames.indexOf(shown),
+            onGo: (i) => widget.onFrameSelected?.call(frames[i].position),
+            child: _single(
+              context,
+              t,
+              shownMedia,
+              shownIndex < 0 ? 0 : shownIndex,
+              media,
+            ),
           ),
         const SizedBox(height: StudioSpacing.md),
         Text(t.storyFrames, style: Theme.of(context).textTheme.titleSmall),

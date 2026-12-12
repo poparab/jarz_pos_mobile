@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -5,6 +6,7 @@ import 'src/core/env/env.dart';
 import 'src/core/monitoring/sentry_service.dart';
 import 'src/studio/core/config/studio_config.dart';
 import 'src/studio/core/network/studio_api.dart';
+import 'src/studio/shared/media/studio_image_cache.dart';
 import 'src/studio/studio_app.dart';
 
 /// Entry point of Jarz Studio.
@@ -15,6 +17,7 @@ import 'src/studio/studio_app.dart';
 /// login. Otherwise the POS env and Sentry setup are reused unchanged.
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  if (kIsWeb) capStudioImageCache(PaintingBinding.instance.imageCache);
 
   if (StudioConfig.fake) {
     runApp(const ProviderScope(child: StudioApp()));

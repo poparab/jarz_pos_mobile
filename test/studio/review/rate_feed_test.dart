@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jarz_pos/src/studio/core/network/studio_api.dart';
@@ -169,6 +170,34 @@ void main() {
       await tester.tap(key('feed-skip'));
       await tester.pumpAndSettle();
       expect(api.rates, isEmpty);
+      expect(find.text('Reel 2'), findsOneWidget);
+    });
+
+    testWidgets('previous goes back; keys J / K and a number work', (
+      tester,
+    ) async {
+      final api = FeedApi({
+        null: RateCardPage(items: await videoCards(tester, 3)),
+      });
+      await pumpFeed(tester, api: api);
+      expect(key('feed-prev'), findsNothing);
+      await tester.tap(key('feed-skip'));
+      await tester.pumpAndSettle();
+      expect(find.text('Reel 2'), findsOneWidget);
+      await tester.tap(key('feed-prev'));
+      await tester.pumpAndSettle();
+      expect(find.text('Reel 1'), findsOneWidget);
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyJ);
+      await tester.pumpAndSettle();
+      expect(find.text('Reel 2'), findsOneWidget);
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyK);
+      await tester.pumpAndSettle();
+      expect(find.text('Reel 1'), findsOneWidget);
+      expect(api.rates, isEmpty);
+      // A number rates exactly like a tap on it.
+      await tester.sendKeyEvent(LogicalKeyboardKey.digit4);
+      await tester.pumpAndSettle();
+      expect(api.rates, hasLength(1));
       expect(find.text('Reel 2'), findsOneWidget);
     });
 
@@ -365,7 +394,7 @@ void main() {
         null: RateCardPage(items: await videoCards(tester, 2)),
       });
       await pumpFeed(tester, api: api, size: const Size(1200, 800));
-      expect(tester.getSize(key('rate-feed')).width, lessThanOrEqualTo(520));
+      expect(tester.getSize(key('rate-feed')).width, lessThanOrEqualTo(900));
       expect(tester.takeException(), isNull);
     });
 

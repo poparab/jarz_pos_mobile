@@ -4,6 +4,7 @@ import '../core/network/studio_api.dart';
 import '../features/calendar/data/calendar_repository.dart';
 import '../features/decisions/data/decisions_repository.dart';
 import '../features/ideas/data/ideas_repository.dart';
+import '../features/library/library_data.dart';
 import '../features/notifications/data/notifications_repository.dart';
 import '../features/paid/data/paid_repository.dart';
 import '../features/paid/state/paid_state.dart';
@@ -14,6 +15,7 @@ import '../features/references/state/references_state.dart';
 import '../features/results/data/results_repository.dart';
 import '../features/results/state/results_state.dart';
 import '../features/review/data/review_repository.dart';
+import '../features/review_ws/review_ws_data.dart';
 import '../features/settings/data/settings_repository.dart';
 import '../features/shoots/data/shoots_repository.dart';
 import '../features/shoots/state/on_set_state.dart';
@@ -54,6 +56,7 @@ final Map<String, List<ProviderOrFamily>> studioWriteRefreshes = () {
     ...badges,
     toApproveProvider,
     approvedSoonProvider,
+    reviewQueueProvider,
     versionProvider,
     ...pieces,
     readyToPostProvider,
@@ -133,6 +136,8 @@ final Map<String, List<ProviderOrFamily>> studioWriteRefreshes = () {
     'versions.fix': reviewed,
     'versions.clear_review': reviewed,
     'versions.add': reviewed,
+    // Rate backlog: "not now" leaves the caller's own queue.
+    'versions.rate_defer': [...badges, reviewQueueProvider],
     'decisions.answer': [...badges, decisionProvider],
     'ideas.keep': idea,
     'ideas.drop': idea,
@@ -141,6 +146,22 @@ final Map<String, List<ProviderOrFamily>> studioWriteRefreshes = () {
     'paid.ad_set_state': paid,
     'paid.round_set': paid,
     // The overview notifier shows its own queue edit.
+    // Ali's call (contract 1.15): the piece leaves For ads, goes back to To
+    // edit, or joins the queue; a variation or a remake is a new Idea.
+    'paid.creative_decide': [
+      ...badges,
+      ...pieces,
+      queueCandidatesProvider,
+      reviewQueueProvider,
+      libraryListProvider,
+    ],
+    'pieces.variation_from': [...badges, ...pieces, libraryListProvider],
+    'references.remake': [
+      ...badges,
+      ...pieces,
+      ...reference,
+      libraryListProvider,
+    ],
     'paid.queue_add': [...badges, queueCandidatesProvider],
     'paid.queue_remove': [...badges, queueCandidatesProvider],
     'paid.queue_reorder': badges,

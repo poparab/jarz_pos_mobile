@@ -535,9 +535,13 @@ class _PutBackState extends ConsumerState<_PutBack> {
 /// A moment on the calendar: what it is, when, and "Move this moment" where
 /// its `actions` allow it.
 class MomentSheet extends ConsumerWidget {
-  const MomentSheet({super.key, required this.moment});
+  const MomentSheet({super.key, required this.moment, this.onClose});
 
   final StudioMoment moment;
+
+  /// Set when the moment is the side panel of Plan (a wide window): the close
+  /// button shows and "Move this moment" does not pop a sheet first.
+  final VoidCallback? onClose;
 
   static Future<void> show(BuildContext context, StudioMoment moment) =>
       showModalBottomSheet<void>(
@@ -554,11 +558,12 @@ class MomentSheet extends ConsumerWidget {
     final when = moment.effectiveDate ?? moment.date;
     final canMove = moment.actions.contains('move') && me != null;
     final d = CairoTime.parse(when);
-    return SafeArea(
+    final panel = onClose != null;
+    final content = SafeArea(
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(
+        padding: EdgeInsets.fromLTRB(
           StudioSpacing.gutter,
-          0,
+          panel ? StudioSpacing.md : 0,
           StudioSpacing.gutter,
           StudioSpacing.lg,
         ),
@@ -566,6 +571,16 @@ class MomentSheet extends ConsumerWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            if (panel)
+              Align(
+                alignment: AlignmentDirectional.centerEnd,
+                child: IconButton(
+                  key: const ValueKey('moment-panel-close'),
+                  tooltip: context.tr('Close', 'قفل'),
+                  icon: const Icon(Icons.close),
+                  onPressed: onClose,
+                ),
+              ),
             PersonText(moment.title, style: theme.textTheme.headlineSmall),
             const SizedBox(height: StudioSpacing.xs),
             Text(
@@ -592,7 +607,7 @@ class MomentSheet extends ConsumerWidget {
                   key: const ValueKey('moment-move-this'),
                   onPressed: () async {
                     final nav = Navigator.of(context);
-                    nav.pop();
+                    if (!panel) nav.pop();
                     await MomentForms.move(nav.context, ref, moment);
                   },
                   child: Text(context.tr('Move this moment', 'انقل الموعد ده')),
@@ -602,5 +617,11 @@ class MomentSheet extends ConsumerWidget {
         ),
       ),
     );
+    return panel
+        ? SingleChildScrollView(
+            key: const ValueKey('moment-panel'),
+            child: content,
+          )
+        : content;
   }
 }

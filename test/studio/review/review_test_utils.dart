@@ -1,3 +1,4 @@
+import 'package:jarz_pos/src/studio/core/frame/studio_frame.dart';
 import 'package:jarz_pos/src/studio/core/roles/studio_role.dart';
 import 'package:jarz_pos/src/studio/shared/hide_stories.dart';
 import 'package:flutter/material.dart';
@@ -195,6 +196,7 @@ Future<ProviderContainer> pumpReview(
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
+        studioFrameOverrideProvider.overrideWithValue(false),
         // Fixed from the first frame: the real app loads the session before any
         // list, these harnesses do not, and a switch that flipped once the
         // session arrived would read every list twice.
@@ -248,6 +250,7 @@ Future<void> pumpReviewRouter(
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
+        studioFrameOverrideProvider.overrideWithValue(false),
         // Fixed from the first frame: the real app loads the session before any
         // list, these harnesses do not, and a switch that flipped once the
         // session arrived would read every list twice.
@@ -287,6 +290,12 @@ class FeedApi extends RoleApi {
     String? after,
     String? kind,
     String? excludeFormat,
+    String? batch,
+    String? format,
+    String? sort,
+    bool? ratedByMe,
+    bool? parked,
+    bool? deferredValue,
   }) async {
     asked.add(after);
     return pages[after] ?? const RateCardPage(items: [], next: null);

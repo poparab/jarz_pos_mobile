@@ -294,6 +294,7 @@ class StudioLabels {
     ActualMatch.auto => tr('Matched by the system', 'اتربط أوتوماتيك'),
     ActualMatch.hand => tr('Matched by hand', 'اتربط يدوي'),
     ActualMatch.ignored => tr('Ignored', 'اتجاهل'),
+    ActualMatch.history => tr('From history', 'من السجل'),
     ActualMatch.unknown => '',
   };
 

@@ -126,6 +126,7 @@ abstract class ReviewStrings {
   String get feedAddComment;
   String get feedCommentAdded;
   String feedPosition(int i, int? total);
+  String get feedPrevious;
   String feedRollback(String title);
   String get feedSoundOn;
   String get feedSoundOff;
@@ -413,6 +414,8 @@ class ReviewStringsEn extends ReviewStrings {
   @override
   String get feedCommentAdded => 'Comment ready. Tap a number to send it.';
   @override
+  String get feedPrevious => 'Previous one';
+  @override
   String feedPosition(int i, int? total) =>
       total == null ? '$i' : '$i of $total';
   @override
@@ -646,6 +649,8 @@ class ReviewStringsAr extends ReviewStrings {
   @override
   String get feedCommentAdded =>
       'التعليق جاهز. دوس على رقم التقييم عشان يتبعت.';
+  @override
+  String get feedPrevious => 'اللي قبله';
   @override
   String feedPosition(int i, int? total) =>
       total == null ? '$i' : '$i من $total';

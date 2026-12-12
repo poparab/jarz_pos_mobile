@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../core/frame/studio_frame.dart';
 import '../core/theme/studio_tokens.dart';
 import '../features/session/state/studio_session_notifier.dart';
 import 'studio_tr.dart';
@@ -76,9 +77,15 @@ final studioModeProvider = Provider<ContentMode>(
 /// What goes in `mode`: `organic` or `paid` for the founder and the lead, null
 /// for the other roles (nothing is sent). Watch it wherever a list is
 /// fetched, so the list is read again when the switch moves.
+///
+/// In the new frame there is no Organic / Paid switch (Library and Plan show
+/// everything), so nothing is sent.
 final modeParamProvider = Provider<String?>(
-  (ref) =>
-      ref.watch(canUseModeProvider) ? ref.watch(studioModeProvider).wire : null,
+  (ref) => ref.watch(studioFrameOnProvider)
+      ? null
+      : ref.watch(canUseModeProvider)
+      ? ref.watch(studioModeProvider).wire
+      : null,
 );
 
 /// What the Library sends as `mode`: `paid` while Paid is on, otherwise
@@ -89,7 +96,8 @@ final modeParamProvider = Provider<String?>(
 /// waits on it.
 final assetsModeProvider = Provider<String?>(
   (ref) =>
-      ref.watch(studioModeChoiceProvider) == ContentMode.paid &&
+      !ref.watch(studioFrameOnProvider) &&
+          ref.watch(studioModeChoiceProvider) == ContentMode.paid &&
           ref.watch(canUseModeProvider)
       ? 'paid'
       : null,
@@ -109,7 +117,9 @@ class ContentModeSwitch extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    if (!ref.watch(canUseModeProvider)) return const SizedBox.shrink();
+    if (!ref.watch(canUseModeProvider) || ref.watch(studioFrameOnProvider)) {
+      return const SizedBox.shrink();
+    }
     final mode = ref.watch(studioModeProvider);
     return Padding(
       padding:

@@ -268,6 +268,18 @@ final _shown = <String, ({List<Enum> values, _Label label})>{
 /// machinery, internal grades and tags of a reference, and errors (which have
 /// their own sentences in `studio_error_text.dart`).
 const _notShownAsWords = {
+  'AdDecide', // the creative_decide request value (take, refuse, ask_edit)
+  'AdDecision', // worded by PaidCycleStrings (decision lines)
+  'PaidVerdict', // worded by PaidCycleStrings (the verdict chip)
+  'PieceOrigin', // worded by PaidCycleStrings
+  'WinningBy', // worded by PaidCycleStrings (the group-by chips)
+  'JobMode', // worded by JobsStrings (Preview or Applied)
+  'JobPolicy', // worded by JobsStrings (who may apply)
+  'JobStatus', // worded by JobsStrings (the run chip)
+  'ReviewKind', // queue row kind, picks the row's icon
+  'ReviewQueueKey', // queue name, worded by the Review tab strings
+  'UseLane', // ads lane, worded by the Review tab strings
+  'WaitingFor', // worded by the Review tab strings
   'AdRoute', // a setting written as the wire value in the ad plan
   'CompMarket', // market codes (EG, GCC...), shown as the code
   'CompStatus', // competitor list filter, shown by the screen's own chips

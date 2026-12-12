@@ -42,6 +42,8 @@ enum ActualMatch {
   hand,
   @JsonValue('ignored')
   ignored,
+  @JsonValue('history')
+  history,
   @JsonValue('__unknown__')
   unknown;
 
@@ -51,6 +53,7 @@ enum ActualMatch {
     ActualMatch.auto => 'auto',
     ActualMatch.hand => 'hand',
     ActualMatch.ignored => 'ignored',
+    ActualMatch.history => 'history',
     ActualMatch.unknown => '__unknown__',
   };
 
@@ -58,6 +61,58 @@ enum ActualMatch {
   static ActualMatch parse(String? value) => ActualMatch.values.firstWhere(
     (e) => e.wire == value,
     orElse: () => ActualMatch.unknown,
+  );
+}
+
+/// Contract enum `AdDecide`. `unknown` stands in for a value this app does not know yet.
+enum AdDecide {
+  @JsonValue('take')
+  take,
+  @JsonValue('refuse')
+  refuse,
+  @JsonValue('ask_edit')
+  askEdit,
+  @JsonValue('__unknown__')
+  unknown;
+
+  /// The exact string on the wire.
+  String get wire => switch (this) {
+    AdDecide.take => 'take',
+    AdDecide.refuse => 'refuse',
+    AdDecide.askEdit => 'ask_edit',
+    AdDecide.unknown => '__unknown__',
+  };
+
+  /// Parses a wire string; anything not listed becomes `unknown`.
+  static AdDecide parse(String? value) => AdDecide.values.firstWhere(
+    (e) => e.wire == value,
+    orElse: () => AdDecide.unknown,
+  );
+}
+
+/// Contract enum `AdDecision`. `unknown` stands in for a value this app does not know yet.
+enum AdDecision {
+  @JsonValue('taken')
+  taken,
+  @JsonValue('refused')
+  refused,
+  @JsonValue('edit_asked')
+  editAsked,
+  @JsonValue('__unknown__')
+  unknown;
+
+  /// The exact string on the wire.
+  String get wire => switch (this) {
+    AdDecision.taken => 'taken',
+    AdDecision.refused => 'refused',
+    AdDecision.editAsked => 'edit_asked',
+    AdDecision.unknown => '__unknown__',
+  };
+
+  /// Parses a wire string; anything not listed becomes `unknown`.
+  static AdDecision parse(String? value) => AdDecision.values.firstWhere(
+    (e) => e.wire == value,
+    orElse: () => AdDecision.unknown,
   );
 }
 
@@ -784,6 +839,12 @@ enum ErrorCode {
   rATELIMITED,
   @JsonValue('SERVER_ERROR')
   sERVERERROR,
+  @JsonValue('NOT_FOR_ADS')
+  nOTFORADS,
+  @JsonValue('REASON_REQUIRED')
+  rEASONREQUIRED,
+  @JsonValue('REMAKE_FROM_ORIGINAL')
+  rEMAKEFROMORIGINAL,
   @JsonValue('__unknown__')
   unknown;
 
@@ -799,6 +860,9 @@ enum ErrorCode {
     ErrorCode.sHADOWMODE => 'SHADOW_MODE',
     ErrorCode.rATELIMITED => 'RATE_LIMITED',
     ErrorCode.sERVERERROR => 'SERVER_ERROR',
+    ErrorCode.nOTFORADS => 'NOT_FOR_ADS',
+    ErrorCode.rEASONREQUIRED => 'REASON_REQUIRED',
+    ErrorCode.rEMAKEFROMORIGINAL => 'REMAKE_FROM_ORIGINAL',
     ErrorCode.unknown => '__unknown__',
   };
 
@@ -974,6 +1038,75 @@ enum JarLabel {
   static JarLabel parse(String? value) => JarLabel.values.firstWhere(
     (e) => e.wire == value,
     orElse: () => JarLabel.unknown,
+  );
+}
+
+/// Contract enum `JobMode`. `unknown` stands in for a value this app does not know yet.
+enum JobMode {
+  @JsonValue('Preview')
+  preview,
+  @JsonValue('Apply')
+  apply,
+  @JsonValue('__unknown__')
+  unknown;
+
+  /// The exact string on the wire.
+  String get wire => switch (this) {
+    JobMode.preview => 'Preview',
+    JobMode.apply => 'Apply',
+    JobMode.unknown => '__unknown__',
+  };
+
+  /// Parses a wire string; anything not listed becomes `unknown`.
+  static JobMode parse(String? value) => JobMode.values.firstWhere(
+    (e) => e.wire == value,
+    orElse: () => JobMode.unknown,
+  );
+}
+
+/// Contract enum `JobPolicy`. `unknown` stands in for a value this app does not know yet.
+enum JobPolicy {
+  @JsonValue('bot_after_preview')
+  botAfterPreview,
+  @JsonValue('founder')
+  founder,
+  @JsonValue('__unknown__')
+  unknown;
+
+  /// The exact string on the wire.
+  String get wire => switch (this) {
+    JobPolicy.botAfterPreview => 'bot_after_preview',
+    JobPolicy.founder => 'founder',
+    JobPolicy.unknown => '__unknown__',
+  };
+
+  /// Parses a wire string; anything not listed becomes `unknown`.
+  static JobPolicy parse(String? value) => JobPolicy.values.firstWhere(
+    (e) => e.wire == value,
+    orElse: () => JobPolicy.unknown,
+  );
+}
+
+/// Contract enum `JobStatus`. `unknown` stands in for a value this app does not know yet.
+enum JobStatus {
+  @JsonValue('Done')
+  done,
+  @JsonValue('Failed')
+  failed,
+  @JsonValue('__unknown__')
+  unknown;
+
+  /// The exact string on the wire.
+  String get wire => switch (this) {
+    JobStatus.done => 'Done',
+    JobStatus.failed => 'Failed',
+    JobStatus.unknown => '__unknown__',
+  };
+
+  /// Parses a wire string; anything not listed becomes `unknown`.
+  static JobStatus parse(String? value) => JobStatus.values.firstWhere(
+    (e) => e.wire == value,
+    orElse: () => JobStatus.unknown,
   );
 }
 
@@ -1244,6 +1377,35 @@ enum PaidDueKind {
   );
 }
 
+/// Contract enum `PaidVerdict`. `unknown` stands in for a value this app does not know yet.
+enum PaidVerdict {
+  @JsonValue('winner')
+  winner,
+  @JsonValue('one_more')
+  oneMore,
+  @JsonValue('off')
+  off,
+  @JsonValue('too_early')
+  tooEarly,
+  @JsonValue('__unknown__')
+  unknown;
+
+  /// The exact string on the wire.
+  String get wire => switch (this) {
+    PaidVerdict.winner => 'winner',
+    PaidVerdict.oneMore => 'one_more',
+    PaidVerdict.off => 'off',
+    PaidVerdict.tooEarly => 'too_early',
+    PaidVerdict.unknown => '__unknown__',
+  };
+
+  /// Parses a wire string; anything not listed becomes `unknown`.
+  static PaidVerdict parse(String? value) => PaidVerdict.values.firstWhere(
+    (e) => e.wire == value,
+    orElse: () => PaidVerdict.unknown,
+  );
+}
+
 /// Contract enum `StudioRole`. `unknown` stands in for a value this app does not know yet.
 enum PersonRole {
   @JsonValue('Founder')
@@ -1369,6 +1531,32 @@ enum PieceMatch {
   static PieceMatch parse(String? value) => PieceMatch.values.firstWhere(
     (e) => e.wire == value,
     orElse: () => PieceMatch.unknown,
+  );
+}
+
+/// Contract enum `PieceOrigin`. `unknown` stands in for a value this app does not know yet.
+enum PieceOrigin {
+  @JsonValue('new')
+  newValue,
+  @JsonValue('variation')
+  variation,
+  @JsonValue('remake')
+  remake,
+  @JsonValue('__unknown__')
+  unknown;
+
+  /// The exact string on the wire.
+  String get wire => switch (this) {
+    PieceOrigin.newValue => 'new',
+    PieceOrigin.variation => 'variation',
+    PieceOrigin.remake => 'remake',
+    PieceOrigin.unknown => '__unknown__',
+  };
+
+  /// Parses a wire string; anything not listed becomes `unknown`.
+  static PieceOrigin parse(String? value) => PieceOrigin.values.firstWhere(
+    (e) => e.wire == value,
+    orElse: () => PieceOrigin.unknown,
   );
 }
 
@@ -2052,6 +2240,35 @@ enum ReportKind {
   );
 }
 
+/// Contract enum `ReviewKind`. `unknown` stands in for a value this app does not know yet.
+enum ReviewKind {
+  @JsonValue('version')
+  version,
+  @JsonValue('decision')
+  decision,
+  @JsonValue('idea')
+  idea,
+  @JsonValue('asset')
+  asset,
+  @JsonValue('__unknown__')
+  unknown;
+
+  /// The exact string on the wire.
+  String get wire => switch (this) {
+    ReviewKind.version => 'version',
+    ReviewKind.decision => 'decision',
+    ReviewKind.idea => 'idea',
+    ReviewKind.asset => 'asset',
+    ReviewKind.unknown => '__unknown__',
+  };
+
+  /// Parses a wire string; anything not listed becomes `unknown`.
+  static ReviewKind parse(String? value) => ReviewKind.values.firstWhere(
+    (e) => e.wire == value,
+    orElse: () => ReviewKind.unknown,
+  );
+}
+
 /// Contract enum `ReviewOutcome`. `unknown` stands in for a value this app does not know yet.
 enum ReviewOutcome {
   @JsonValue('Approved')
@@ -2073,6 +2290,33 @@ enum ReviewOutcome {
     (e) => e.wire == value,
     orElse: () => ReviewOutcome.unknown,
   );
+}
+
+/// Contract enum `ReviewQueueKey`. `unknown` stands in for a value this app does not know yet.
+enum ReviewQueueKey {
+  @JsonValue('approve')
+  approve,
+  @JsonValue('decisions')
+  decisions,
+  @JsonValue('ideas')
+  ideas,
+  @JsonValue('rate')
+  rate,
+  @JsonValue('__unknown__')
+  unknown;
+
+  /// The exact string on the wire.
+  String get wire => switch (this) {
+    ReviewQueueKey.approve => 'approve',
+    ReviewQueueKey.decisions => 'decisions',
+    ReviewQueueKey.ideas => 'ideas',
+    ReviewQueueKey.rate => 'rate',
+    ReviewQueueKey.unknown => '__unknown__',
+  };
+
+  /// Parses a wire string; anything not listed becomes `unknown`.
+  static ReviewQueueKey parse(String? value) => ReviewQueueKey.values
+      .firstWhere((e) => e.wire == value, orElse: () => ReviewQueueKey.unknown);
 }
 
 /// Contract enum `ScoreSource`. `unknown` stands in for a value this app does not know yet.
@@ -2491,6 +2735,32 @@ enum UploadPurpose {
   );
 }
 
+/// Contract enum `UseLane`. `unknown` stands in for a value this app does not know yet.
+enum UseLane {
+  @JsonValue('organic')
+  organic,
+  @JsonValue('paid')
+  paid,
+  @JsonValue('both')
+  both,
+  @JsonValue('__unknown__')
+  unknown;
+
+  /// The exact string on the wire.
+  String get wire => switch (this) {
+    UseLane.organic => 'organic',
+    UseLane.paid => 'paid',
+    UseLane.both => 'both',
+    UseLane.unknown => '__unknown__',
+  };
+
+  /// Parses a wire string; anything not listed becomes `unknown`.
+  static UseLane parse(String? value) => UseLane.values.firstWhere(
+    (e) => e.wire == value,
+    orElse: () => UseLane.unknown,
+  );
+}
+
 /// Contract enum `VerdictLabel`. `unknown` stands in for a value this app does not know yet.
 enum VerdictLabel {
   @JsonValue('RUN')
@@ -2595,5 +2865,69 @@ enum ViewBy {
   static ViewBy parse(String? value) => ViewBy.values.firstWhere(
     (e) => e.wire == value,
     orElse: () => ViewBy.unknown,
+  );
+}
+
+/// Contract enum `WaitingFor`. `unknown` stands in for a value this app does not know yet.
+enum WaitingFor {
+  @JsonValue('founder')
+  founder,
+  @JsonValue('creator')
+  creator,
+  @JsonValue('maker')
+  maker,
+  @JsonValue('ali')
+  ali,
+  @JsonValue('__unknown__')
+  unknown;
+
+  /// The exact string on the wire.
+  String get wire => switch (this) {
+    WaitingFor.founder => 'founder',
+    WaitingFor.creator => 'creator',
+    WaitingFor.maker => 'maker',
+    WaitingFor.ali => 'ali',
+    WaitingFor.unknown => '__unknown__',
+  };
+
+  /// Parses a wire string; anything not listed becomes `unknown`.
+  static WaitingFor parse(String? value) => WaitingFor.values.firstWhere(
+    (e) => e.wire == value,
+    orElse: () => WaitingFor.unknown,
+  );
+}
+
+/// Contract enum `WinningBy`. `unknown` stands in for a value this app does not know yet.
+enum WinningBy {
+  @JsonValue('angle')
+  angle,
+  @JsonValue('hook')
+  hook,
+  @JsonValue('format')
+  format,
+  @JsonValue('flavour')
+  flavour,
+  @JsonValue('persona')
+  persona,
+  @JsonValue('origin')
+  origin,
+  @JsonValue('__unknown__')
+  unknown;
+
+  /// The exact string on the wire.
+  String get wire => switch (this) {
+    WinningBy.angle => 'angle',
+    WinningBy.hook => 'hook',
+    WinningBy.format => 'format',
+    WinningBy.flavour => 'flavour',
+    WinningBy.persona => 'persona',
+    WinningBy.origin => 'origin',
+    WinningBy.unknown => '__unknown__',
+  };
+
+  /// Parses a wire string; anything not listed becomes `unknown`.
+  static WinningBy parse(String? value) => WinningBy.values.firstWhere(
+    (e) => e.wire == value,
+    orElse: () => WinningBy.unknown,
   );
 }

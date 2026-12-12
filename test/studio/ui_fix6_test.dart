@@ -3,6 +3,7 @@ import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:jarz_pos/src/studio/data/fake/fake_studio_api.dart';
+import 'package:jarz_pos/src/studio/features/calendar/state/cairo_time.dart';
 
 import 'helpers.dart';
 import 'inbox/ui_test_helpers.dart';
@@ -136,7 +137,8 @@ void main() {
   group('6. Won\'t post draws its list from the window it names', () {
     testWidgets('a post outside the window is not in the list', (tester) async {
       usePhone(tester, height: 1400);
-      final today = DateTime.now().toIso8601String().substring(0, 10);
+      // The app's "today" is the Cairo date, not the machine's UTC date.
+      final today = CairoTime.date(CairoTime.now());
       final api = fakeApi(
         edits: {
           'calendar.range': (j) {

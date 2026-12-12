@@ -29,6 +29,7 @@ abstract class IdeasStrings {
   String get edit;
   String get keepTitle;
   String get keepBody;
+  String get useQuestion;
   String get dropTitle;
   String get dropReasonLabel;
   String get dropReasonRequired;
@@ -99,6 +100,8 @@ class IdeasStringsEn extends IdeasStrings {
   String get edit => 'Edit';
   @override
   String get keepTitle => 'Keep this idea?';
+  @override
+  String get useQuestion => 'Where will this piece be used?';
   @override
   String get keepBody =>
       'It becomes a piece at the Idea stage, ready to be planned.';
@@ -212,6 +215,8 @@ class IdeasStringsAr extends IdeasStrings {
   String get edit => 'تعديل';
   @override
   String get keepTitle => 'نحتفظ بالفكرة دي؟';
+  @override
+  String get useQuestion => 'هتتستخدم القطعة دي فين؟';
   @override
   String get keepBody => 'هتبقى قطعة في مرحلة الفكرة وجاهزة للتخطيط.';
   @override

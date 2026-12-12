@@ -9,6 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:jarz_pos/src/studio/core/config/studio_config.dart';
+import 'package:jarz_pos/src/studio/core/frame/studio_frame.dart';
 import 'package:jarz_pos/src/studio/core/l10n/studio_locale.dart';
 import 'package:jarz_pos/src/studio/core/l10n/studio_strings.dart';
 import 'package:jarz_pos/src/studio/core/network/studio_api.dart';
@@ -32,7 +33,27 @@ FakeStudioApi fakeApi({
   bool textDecisions = false,
 }) {
   final fx = Map<String, String>.from(studioFixtures);
-  edits.forEach((key, edit) {
+  // The 1.14 fixtures list no platforms on the approval rows; these suites
+  // test the platform wording, so they put the Instagram and TikTok parts back.
+  final withPlatforms = {
+    'inbox.to_approve': (dynamic json) {
+      final states = ['by hand', 'planned', 'failed'];
+      var i = 0;
+      for (final it in json['items'] as List) {
+        for (final post in (it['posts'] as List? ?? const [])) {
+          if ((post['platforms'] as List).isNotEmpty) continue;
+          post['platforms'] = ['Instagram', 'TikTok'];
+          post['platform_status'] = {
+            'Instagram': 'planned',
+            'TikTok': states[i % 3],
+          };
+          i++;
+        }
+      }
+    },
+    ...edits,
+  };
+  withPlatforms.forEach((key, edit) {
     for (final k in [key, '$key.$role']) {
       final raw = fx[k];
       if (raw == null) continue;
@@ -64,6 +85,7 @@ Future<ProviderContainer> pumpStudioWith(
     ProviderScope(
       overrides: [
         studioFakeProvider.overrideWithValue(true),
+        studioFrameOverrideProvider.overrideWithValue(false),
         studioApiProvider.overrideWithValue(api),
         studioKvStoreProvider.overrideWithValue(
           MemoryKvStore({'studio.lang.device': locale}),
@@ -111,6 +133,7 @@ Future<void> pumpMini(
     ProviderScope(
       overrides: [
         studioFakeProvider.overrideWithValue(true),
+        studioFrameOverrideProvider.overrideWithValue(false),
         studioApiProvider.overrideWithValue(api),
       ],
       child: MaterialApp.router(

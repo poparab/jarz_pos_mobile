@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:jarz_pos/src/studio/core/config/studio_config.dart';
+import 'package:jarz_pos/src/studio/core/frame/studio_frame.dart';
 import 'package:jarz_pos/src/studio/core/l10n/studio_strings.dart';
 import 'package:jarz_pos/src/studio/core/network/studio_api.dart';
 import 'package:jarz_pos/src/studio/core/theme/studio_theme.dart';
@@ -96,6 +97,7 @@ Future<StudioTestHarness> pumpFeature(
   final container = ProviderContainer(
     overrides: [
       studioFakeProvider.overrideWithValue(true),
+      studioFrameOverrideProvider.overrideWithValue(false),
       studioApiProvider.overrideWithValue(fake),
       studioFakeRoleProvider.overrideWithValue(role),
       calendarTodayProvider.overrideWithValue(today ?? fixtureToday),

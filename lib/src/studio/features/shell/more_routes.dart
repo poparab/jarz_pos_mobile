@@ -1,5 +1,7 @@
 import 'package:go_router/go_router.dart';
 
+import '../../shared/layout/tab_workspace.dart';
+import '../jobs/presentation/jobs_screen.dart';
 import '../paid/presentation/paid_overview_screen.dart';
 import '../paid/presentation/paid_queue_screen.dart';
 import '../paid/presentation/paid_results_screen.dart';
@@ -82,6 +84,26 @@ List<RouteBase> moreRoutes() => [
       GoRoute(path: 'summary', builder: (_, _) => const SummaryScreen()),
       GoRoute(path: 'ratings', builder: (_, _) => const RatingsScreen()),
     ],
+  ),
+  // Jobs: the list and an opened run are siblings, so on a wide window opening
+  // a run swaps the side panel without rebuilding the list.
+  GoRoute(
+    path: 'jobs',
+    pageBuilder: (context, state) => tabWorkspacePage(
+      context,
+      state,
+      workspaceKey: 'jobs',
+      child: const JobsScreen(),
+    ),
+  ),
+  GoRoute(
+    path: 'jobs/:id',
+    pageBuilder: (context, state) => tabWorkspacePage(
+      context,
+      state,
+      workspaceKey: 'jobs',
+      child: JobsScreen(selectedId: state.pathParameters['id']),
+    ),
   ),
   // Reports.
   GoRoute(path: 'reports', builder: (_, _) => const ReportsScreen()),

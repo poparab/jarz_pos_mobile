@@ -21,8 +21,12 @@ class CairoTime {
   }
 
   /// The Cairo wall clock now, whatever zone the device is set to.
-  static DateTime now() {
-    final utc = DateTime.now().toUtc();
+  static DateTime now() => fromUtc(DateTime.now());
+
+  /// The Cairo wall clock for the instant [instant] (any zone), with Egypt's
+  /// summer time (UTC+3) applied on the summer dates from [offsetFor].
+  static DateTime fromUtc(DateTime instant) {
+    final utc = instant.toUtc();
     final summer =
         offsetFor(DateTime(utc.year, utc.month, utc.day)) == '+03:00';
     return DateTime(

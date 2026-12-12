@@ -1,3 +1,4 @@
+import 'package:jarz_pos/src/studio/core/frame/studio_frame.dart';
 import 'package:jarz_pos/src/studio/core/roles/studio_role.dart';
 import 'package:jarz_pos/src/studio/shared/hide_stories.dart';
 import 'package:jarz_pos/src/studio/shared/studio_mode.dart';
@@ -90,6 +91,7 @@ Future<ProviderContainer> pumpAddVersion(
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
+        studioFrameOverrideProvider.overrideWithValue(false),
         // Fixed from the first frame: the real app loads the session before any
         // list, these harnesses do not, and a switch that flipped once the
         // session arrived would read every list twice.

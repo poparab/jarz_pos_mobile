@@ -6,6 +6,7 @@ import 'package:image_picker/image_picker.dart';
 import '../../../core/router/studio_screen.dart';
 import '../../../core/theme/studio_tokens.dart';
 import '../../../shared/language_switch.dart';
+import '../../../shared/studio_toast.dart';
 import '../data/assistant_models.dart';
 import '../state/assistant_notifier.dart';
 import 'assistant_strings.dart';
@@ -91,9 +92,7 @@ class _StudioAssistantScreenState extends ConsumerState<StudioAssistantScreen> {
     }
   }
 
-  void _toast(String message) => ScaffoldMessenger.of(context)
-    ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text(message)));
+  void _toast(String message) => showStudioToast(message);
 
   Future<void> _send() async {
     FocusScope.of(context).unfocus();

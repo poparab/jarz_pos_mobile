@@ -51,6 +51,8 @@ void main() {
         locale: locale,
         size: const Size(360, 2600),
       );
+      // The link-health line reads after the session: let it land.
+      await tester.pumpAndSettle();
       await expectLater(
         find.byType(MaterialApp),
         matchesGoldenFile('goldens/paid_results_$locale.png'),

@@ -12,9 +12,12 @@ import '../../../shared/studio_async_view.dart';
 import '../../../shared/view_edit_scaffold.dart';
 import '../../assistant/presentation/assistant_screen.dart';
 import '../../assistant/presentation/assistant_strings.dart';
+import '../../frame/frame_strings.dart';
 import '../../session/state/studio_session_notifier.dart';
+import '../../../core/frame/studio_frame.dart';
 import '../../walkthrough/walkthrough_sheet.dart';
 import '../../walkthrough/walkthrough_strings.dart';
+import '../../jobs/jobs_data.dart' show rolesSeeJobs;
 import '../more_common.dart';
 import '../more_strings.dart';
 
@@ -28,6 +31,7 @@ const _moreRoutes = {
   MoreItem.results: '/more/results',
   MoreItem.reports: '/more/reports',
   MoreItem.settings: '/more/settings',
+  MoreItem.jobs: '/more/jobs',
 };
 
 const _moreIcons = {
@@ -38,6 +42,7 @@ const _moreIcons = {
   MoreItem.results: Icons.insights_outlined,
   MoreItem.reports: Icons.description_outlined,
   MoreItem.settings: Icons.settings_outlined,
+  MoreItem.jobs: Icons.checklist,
 };
 
 /// The route of the notification settings screen (built elsewhere).
@@ -76,6 +81,7 @@ MoreItem? _itemOfNavKey(String key) => switch (key) {
   'results' => MoreItem.results,
   'reports' => MoreItem.reports,
   'settings' => MoreItem.settings,
+  'jobs' => MoreItem.jobs,
   _ => null,
 };
 
@@ -87,6 +93,7 @@ String _labelOf(MoreStrings t, MoreItem i) => switch (i) {
   MoreItem.results => t.entryResults,
   MoreItem.reports => t.entryReports,
   MoreItem.settings => t.entrySettings,
+  MoreItem.jobs => t.entryJobs,
 };
 
 /// The More list: Library, Shoots, References, Paid, Results, Reports,
@@ -102,10 +109,18 @@ class StudioMoreScreen extends ConsumerWidget {
     final navState = ref.watch(moreNavKeysProvider);
     final nav = navState.valueOrNull;
     final version = ref.watch(moreAppVersionProvider).valueOrNull ?? '';
+    // The new frame: the old raw-material Library is "Raw", and on a phone
+    // the Library tab is reached from here (the bar has five items).
+    final frame = ref.watch(studioFrameOnProvider);
+    final fs = FrameStrings.of(context);
 
     final List<MoreItem> items;
     if (nav != null) {
-      items = [for (final k in nav) ?_itemOfNavKey(k)];
+      items = [
+        for (final k in nav) ?_itemOfNavKey(k),
+        // The server's menu does not list Jobs; the role decides.
+        if (rolesSeeJobs(role) && !nav.contains('jobs')) MoreItem.jobs,
+      ];
     } else if (navState.isLoading) {
       // session.me is not in yet: no role-specific entry is shown (a role's
       // list could list a page the server does not give this person).
@@ -115,11 +130,24 @@ class StudioMoreScreen extends ConsumerWidget {
     }
 
     final entries = <Widget>[
+      if (frame && !context.isWideScreen)
+        ListTile(
+          key: const ValueKey('more-library-tab'),
+          leading: const Icon(
+            Icons.photo_library_outlined,
+            color: StudioColors.deepPlum,
+          ),
+          title: Text(fs.library),
+          trailing: const _Chevron(),
+          onTap: () => context.go('/library'),
+        ),
       for (final item in items)
         ListTile(
           key: ValueKey('more-${item.name}'),
           leading: Icon(_moreIcons[item], color: StudioColors.deepPlum),
-          title: Text(_labelOf(t, item)),
+          title: Text(
+            frame && item == MoreItem.assets ? fs.raw : _labelOf(t, item),
+          ),
           trailing: const _Chevron(),
           onTap: () => context.go(_moreRoutes[item]!),
         ),

@@ -18,6 +18,8 @@ import 'studio_api_reports.dart';
 import 'studio_api_decisions.dart';
 import 'studio_api_settings.dart';
 import 'studio_api_notifications.dart';
+import 'studio_api_jobs.dart';
+import 'studio_api_review.dart';
 import 'studio_api_base.dart';
 
 /// Every typed endpoint call, mixed together. [StudioApi] extends it.
@@ -39,4 +41,6 @@ abstract class StudioApiEndpoints = StudioApiCore
         StudioApiReports,
         StudioApiDecisions,
         StudioApiSettings,
-        StudioApiNotifications;
+        StudioApiNotifications,
+        StudioApiJobs,
+        StudioApiReview;

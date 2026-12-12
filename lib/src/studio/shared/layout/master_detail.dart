@@ -24,6 +24,8 @@ class MasterDetail extends StatefulWidget {
     this.masterWidth = 400,
     this.initialId,
     this.defaultId,
+    this.selectedId,
+    this.onSelect,
   });
 
   final Widget Function(
@@ -45,6 +47,12 @@ class MasterDetail extends StatefulWidget {
   /// it.
   final String? defaultId;
 
+  /// Route-driven mode (see `TabWorkspace`): when [onSelect] is set the opened
+  /// id is [selectedId] (the route's), not this widget's own state, and a tap
+  /// on a list row calls [onSelect] instead of changing state.
+  final String? selectedId;
+  final void Function(String id)? onSelect;
+
   @override
   State<MasterDetail> createState() => _MasterDetailState();
 }
@@ -64,7 +72,8 @@ class _MasterDetailState extends State<MasterDetail> {
     if (!wide) {
       return widget.masterBuilder(context, null, widget.onPush);
     }
-    final id = _selected ?? widget.defaultId;
+    final controlled = widget.onSelect != null;
+    final id = controlled ? widget.selectedId : (_selected ?? widget.defaultId);
     return Row(
       children: [
         SizedBox(
@@ -72,7 +81,9 @@ class _MasterDetailState extends State<MasterDetail> {
           child: widget.masterBuilder(
             context,
             id,
-            (next) => setState(() => _selected = next),
+            controlled
+                ? widget.onSelect!
+                : (next) => setState(() => _selected = next),
           ),
         ),
         const VerticalDivider(width: 1, color: StudioColors.border),

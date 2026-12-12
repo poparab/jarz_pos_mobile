@@ -30,11 +30,14 @@ DateTime? approvalSlot(ApproveCard c) =>
     CairoTime.parse(primaryPost(c)?.slotTime);
 
 /// Where a card sits in the day groups.
-enum ApprovalDay { overdue, today, tomorrow, later, noTime }
+enum ApprovalDay { overdue, today, tomorrow, later, noTime, forAds }
 
 class ApprovalGroup {
-  const ApprovalGroup(this.kind, this.date, this.cards);
+  const ApprovalGroup(this.kind, this.date, this.cards, {this.label});
   final ApprovalDay kind;
+
+  /// The server's title for [ApprovalDay.forAds] (null: the app's own).
+  final String? label;
 
   /// The day, for [ApprovalDay.later] (and today / tomorrow).
   final DateTime? date;
@@ -59,7 +62,12 @@ List<ApprovalGroup> groupApprovals(List<ApproveCard> cards, DateTime now) {
   final buckets = <String, List<ApproveCard>>{};
   final order = <String>[];
   final kinds = <String, (ApprovalDay, DateTime?)>{};
+  final ads = <ApproveCard>[];
   for (final c in sorted) {
+    if (c.forAds == true) {
+      ads.add(c);
+      continue;
+    }
     final at = approvalSlot(c);
     late final String key;
     late final (ApprovalDay, DateTime?) kind;
@@ -89,6 +97,16 @@ List<ApprovalGroup> groupApprovals(List<ApproveCard> cards, DateTime now) {
   }
   for (final k in order) {
     out.add(ApprovalGroup(kinds[k]!.$1, kinds[k]!.$2, buckets[k]!));
+  }
+  if (ads.isNotEmpty) {
+    out.add(
+      ApprovalGroup(
+        ApprovalDay.forAds,
+        null,
+        ads,
+        label: ads.map((c) => c.groupLabel).whereType<String>().firstOrNull,
+      ),
+    );
   }
   return out;
 }

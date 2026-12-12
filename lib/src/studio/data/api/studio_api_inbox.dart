@@ -43,6 +43,12 @@ mixin StudioApiInbox on StudioApiCore {
     String? after,
     String? kind,
     String? excludeFormat,
+    String? batch,
+    String? format,
+    String? sort,
+    bool? ratedByMe,
+    bool? parked,
+    bool? deferredValue,
   }) async {
     final d = await call(
       'jarz_social.api.studio.inbox.to_rate',
@@ -51,6 +57,12 @@ mixin StudioApiInbox on StudioApiCore {
         if (after != null) 'after': after,
         if (kind != null) 'kind': kind,
         if (excludeFormat != null) 'exclude_format': excludeFormat,
+        if (batch != null) 'batch': batch,
+        if (format != null) 'format': format,
+        if (sort != null) 'sort': sort,
+        if (ratedByMe != null) 'rated_by_me': ratedByMe,
+        if (parked != null) 'parked': parked,
+        if (deferredValue != null) 'deferred': deferredValue,
       },
       get: true,
     );

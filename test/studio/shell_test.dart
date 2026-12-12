@@ -153,7 +153,7 @@ void main() {
       for (final m in MoreItem.values) 'more-${m.name}',
     ];
 
-    testWidgets('founder More has all seven in design order', (tester) async {
+    testWidgets('founder More has all seven and Jobs in design order', (tester) async {
       usePhone(tester, height: 1000);
       final c = await pumpStudio(tester, role: 'founder');
       await goTo(tester, c, '/more');
@@ -165,6 +165,7 @@ void main() {
         'more-results',
         'more-reports',
         'more-settings',
+        'more-jobs',
       ]);
     });
 

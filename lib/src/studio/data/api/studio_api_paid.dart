@@ -120,4 +120,23 @@ mixin StudioApiPaid on StudioApiCore {
     );
     return PaidResults.fromJson(Map<String, dynamic>.from(d as Map));
   }
+
+  /// `paid.creative_decide` (POST).
+  Future<StudioPiece> paidCreativeDecide({
+    required String pieceId,
+    required String decision,
+    String? reason,
+    String? requestId,
+  }) async {
+    final d = await call(
+      'jarz_social.api.studio.paid.creative_decide',
+      params: {
+        'piece_id': pieceId,
+        'decision': decision,
+        if (reason != null) 'reason': reason,
+        'request_id': requestId ?? newRequestId(),
+      },
+    );
+    return StudioPiece.fromJson(Map<String, dynamic>.from(d as Map));
+  }
 }

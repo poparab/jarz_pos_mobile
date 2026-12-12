@@ -347,4 +347,53 @@ mixin StudioApiPieces on StudioApiCore {
     );
     return HistoryItemPage.fromJson(Map<String, dynamic>.from(d as Map));
   }
+
+  /// `pieces.library` (GET).
+  Future<LibraryPage> piecesLibrary({
+    String? flag,
+    String? use,
+    String? format,
+    String? flavourId,
+    String? q,
+    String? after,
+    int? limit,
+    bool? includeRejected,
+    String? excludeFormat,
+  }) async {
+    final d = await call(
+      'jarz_social.api.studio.pieces.library',
+      params: {
+        if (flag != null) 'flag': flag,
+        if (use != null) 'use': use,
+        if (format != null) 'format': format,
+        if (flavourId != null) 'flavour_id': flavourId,
+        if (q != null) 'q': q,
+        if (after != null) 'after': after,
+        if (limit != null) 'limit': limit,
+        if (includeRejected != null) 'include_rejected': includeRejected,
+        if (excludeFormat != null) 'exclude_format': excludeFormat,
+      },
+      get: true,
+    );
+    return LibraryPage.fromJson(Map<String, dynamic>.from(d as Map));
+  }
+
+  /// `pieces.variation_from` (POST).
+  Future<StudioPiece> piecesVariationFrom({
+    required String pieceId,
+    required String brief,
+    String? use,
+    String? requestId,
+  }) async {
+    final d = await call(
+      'jarz_social.api.studio.pieces.variation_from',
+      params: {
+        'piece_id': pieceId,
+        'brief': brief,
+        if (use != null) 'use': use,
+        'request_id': requestId ?? newRequestId(),
+      },
+    );
+    return StudioPiece.fromJson(Map<String, dynamic>.from(d as Map));
+  }
 }

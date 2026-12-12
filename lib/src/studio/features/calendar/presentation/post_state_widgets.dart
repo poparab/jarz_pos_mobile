@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../../../core/frame/studio_frame.dart';
+import '../../review_ws/waiting_for_review.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
@@ -102,9 +104,13 @@ class PostStateActions extends ConsumerStatefulWidget {
     super.key,
     required this.postId,
     required this.state,
+    this.versionId,
   });
 
   final String postId;
+
+  /// The version the post carries: where "Open in Review" lands.
+  final String? versionId;
   final PostState state;
 
   @override
@@ -167,6 +173,9 @@ class _PostStateActionsState extends ConsumerState<PostStateActions> {
     final role = ref.watch(studioSessionProvider).valueOrNull?.primaryRole;
     final id = widget.postId;
     switch (widget.state) {
+      case PostState.needsApproval when ref.watch(studioFrameOnProvider):
+        // Approve lives only in Review when the new frame is on.
+        return WaitingForReview(versionId: widget.versionId);
       case PostState.needsApproval when role == StudioRole.founder:
         return FilledButton.icon(
           key: ValueKey('approve-post-$id'),

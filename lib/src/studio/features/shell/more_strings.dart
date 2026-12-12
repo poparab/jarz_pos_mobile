@@ -30,6 +30,7 @@ abstract class MoreStrings {
   String get entryResults;
   String get entryReports;
   String get entrySettings;
+  String get entryJobs;
   String get entryNotifications;
   String get languageRow;
   String get languageName;
@@ -177,6 +178,8 @@ class MoreStringsEn extends MoreStrings {
   @override
   String get entrySettings => 'Settings';
   @override
+  String get entryJobs => 'Jobs';
+  @override
   String get entryNotifications => 'Notification settings';
   @override
   String get languageRow => 'Language';
@@ -292,6 +295,8 @@ class MoreStringsAr extends MoreStrings {
   String get entryReports => 'التقارير';
   @override
   String get entrySettings => 'الإعدادات';
+  @override
+  String get entryJobs => 'الـ Jobs';
   @override
   String get entryNotifications => 'إعدادات الإشعارات';
   @override

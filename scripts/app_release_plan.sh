@@ -39,7 +39,10 @@ needs_full_re() { echo "^($(needs_full_alt))"; }
 # Paths whose change can reach the compiled app at all: everything above, plus lib/. Anything
 # else (tests, docs, scripts, other apps' workflows) never makes a release by itself.
 affecting_re() { echo "^(lib/|$(needs_full_alt))"; }
-non_dart_lib() { grep -E '^lib/' | grep -Ev '\.dart$' || true; }
+non_dart_lib() { grep -E '^lib/' | grep -Ev '\.dart$' | grep -Ev '\.md$' || true; }
+# Markdown under lib/ (READMEs, notes) is never compiled into the app: it neither affects a build
+# nor blocks a patch. A GLOSSARY.md edit there forced Studio 1.0.0+44 to be a full APK (2026-12-12).
+drop_lib_docs() { grep -Ev '^lib/.*\.md$' || true; }
 
 if [ "${1:-}" = "--self-test" ]; then
   VERSION_FILE=staff_version.txt
@@ -69,6 +72,9 @@ if [ "${1:-}" = "--self-test" ]; then
   check README.md 0 0
   if [ -z "$(printf 'lib/l10n/app_en.arb\nlib/a.dart\n' | non_dart_lib)" ]; then echo "FAIL non_dart_lib missed the arb"; fail=1; fi
   if [ -n "$(printf 'lib/a.dart\n' | non_dart_lib)" ]; then echo "FAIL non_dart_lib flagged a dart file"; fail=1; fi
+  if [ -n "$(printf 'lib/src/studio/README.md\n' | non_dart_lib)" ]; then echo "FAIL non_dart_lib flagged a lib markdown file"; fail=1; fi
+  if [ -n "$(printf 'lib/src/studio/core/l10n/GLOSSARY.md\n' | drop_lib_docs)" ]; then echo "FAIL drop_lib_docs kept a lib markdown file"; fail=1; fi
+  if [ -z "$(printf 'lib/a.dart\n' | drop_lib_docs)" ]; then echo "FAIL drop_lib_docs dropped a dart file"; fail=1; fi
   if [ "$fail" = 0 ]; then echo "app_release_plan self-test OK"; exit 0; fi
   exit 1
 fi
@@ -128,7 +134,7 @@ affecting=""; needs_full=""
 base_usable=false
 if [ -n "$base_sha" ] && git cat-file -e "${base_sha}^{commit}" 2>/dev/null; then
   base_usable=true
-  changed=$(git diff --name-only "$base_sha" "$HEAD_SHA")
+  changed=$(git diff --name-only "$base_sha" "$HEAD_SHA" | drop_lib_docs)
   affecting=$(grep -E "$(affecting_re)" <<<"$changed" || true)
   needs_full=$( { grep -E "$(needs_full_re)" <<<"$changed" || true; non_dart_lib <<<"$changed"; } | sed '/^$/d' | sort -u)
 fi

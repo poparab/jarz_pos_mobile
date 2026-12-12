@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../../../core/frame/studio_frame.dart';
+import '../../review_ws/waiting_for_review.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../shared/person_text.dart';
 import 'package:go_router/go_router.dart';
@@ -184,6 +186,7 @@ class _VersionScreenState extends ConsumerState<VersionScreen> {
               onClear: _clear,
               onRate: () => _rate(v),
               onComment: () => _comment(v),
+              approveInReview: ref.watch(studioFrameOnProvider),
             ),
           ],
         ),
@@ -406,7 +409,12 @@ class _ActionBar extends StatelessWidget {
     required this.onClear,
     required this.onRate,
     required this.onComment,
+    this.approveInReview = false,
   });
+
+  /// The new frame: Approve lives only in Review, so this page says who
+  /// waits and links there.
+  final bool approveInReview;
 
   final PieceVersion version;
   final bool busy;
@@ -421,7 +429,9 @@ class _ActionBar extends StatelessWidget {
     final t = ReviewStrings.of(context);
     final v = version;
     final buttons = <Widget>[
-      if (can(v, 'approve'))
+      if (can(v, 'approve') && approveInReview)
+        WaitingForReview(key: const ValueKey('action-waiting'), versionId: v.id)
+      else if (can(v, 'approve'))
         FilledButton.icon(
           key: const ValueKey('action-approve'),
           onPressed: busy ? null : onApprove,

@@ -12,6 +12,9 @@ import '../../../shared/media/studio_media_widgets.dart';
 import '../../../shared/stage_chip.dart';
 import '../../calendar/state/cairo_format.dart';
 import '../../calendar/state/cairo_time.dart';
+import '../../paid_cycle/paid_cycle_data.dart' show PaidPiece;
+import '../../paid_cycle/presentation/ad_decision_widgets.dart'
+    show AliEditBadge;
 import '../pieces_strings.dart';
 import '../../../shared/studio_toast.dart';
 
@@ -161,6 +164,13 @@ class PieceCard extends StatelessWidget {
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: textTheme.bodySmall,
+                        ),
+                      ),
+                    if (piece.adDecision?.decision == AdDecision.editAsked)
+                      Padding(
+                        padding: const EdgeInsets.only(top: StudioSpacing.xs),
+                        child: AliEditBadge(
+                          piece: PaidPiece.fromSummary(piece),
                         ),
                       ),
                     if (extra != null)

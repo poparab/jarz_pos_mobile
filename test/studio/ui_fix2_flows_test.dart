@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jarz_pos/src/studio/core/config/studio_config.dart';
+import 'package:jarz_pos/src/studio/core/frame/studio_frame.dart';
 import 'package:jarz_pos/src/studio/core/l10n/studio_locale.dart';
 import 'package:jarz_pos/src/studio/core/network/studio_api.dart';
 import 'package:jarz_pos/src/studio/core/offline/kv_store.dart';
@@ -22,6 +23,7 @@ Future<ProviderContainer> _app(
     ProviderScope(
       overrides: [
         studioFakeProvider.overrideWithValue(true),
+        studioFrameOverrideProvider.overrideWithValue(false),
         studioApiProvider.overrideWithValue(api),
         studioFakeRoleProvider.overrideWithValue(api.role),
         studioLocaleProvider.overrideWith((ref) => Locale(locale)),

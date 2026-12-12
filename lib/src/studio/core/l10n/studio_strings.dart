@@ -219,6 +219,7 @@ class StudioStringsEn extends StudioStrings {
     MoreItem.results => screen(StudioScreen.results).title,
     MoreItem.reports => screen(StudioScreen.reports).title,
     MoreItem.settings => screen(StudioScreen.settings).title,
+    MoreItem.jobs => 'Jobs',
   };
 
   @override
@@ -552,6 +553,7 @@ class StudioStringsAr extends StudioStrings {
     MoreItem.results => screen(StudioScreen.results).title,
     MoreItem.reports => screen(StudioScreen.reports).title,
     MoreItem.settings => screen(StudioScreen.settings).title,
+    MoreItem.jobs => 'الـ Jobs',
   };
 
   @override

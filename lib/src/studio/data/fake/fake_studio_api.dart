@@ -39,6 +39,8 @@ class FakeStudioApi extends StudioApi {
     this.textDecisions = false,
     this.firstLogin = false,
     this.storyFrames = false,
+    this.jobsWaiting = false,
+    this.features = const [],
     this.pageSize,
     String? serverLang,
   }) : _lang = serverLang,
@@ -63,10 +65,21 @@ class FakeStudioApi extends StudioApi {
   /// fake app turns it on.
   final bool firstLogin;
 
+  /// Keeps the founder's sample preview (the label job) usable. The sample
+  /// carries a fixed expiry, so by default the fake serves it as expired and a
+  /// screen that counts waiting jobs does not change with the day a test runs.
+  /// The Jobs tests and the running fake app turn it on.
+  final bool jobsWaiting;
+
   /// Serves the story slot `SP-2026-00310` as four frames (photos and a clip)
   /// that [calendar.frame_set] decides one by one, instead of the contract's
   /// sample slot. The running fake app turns it on.
   final bool storyFrames;
+
+  /// The `me.features` this fake person has. Empty by default, whatever the
+  /// contract fixture lists: the frame is the old five tabs unless a test (or
+  /// the `?rc=1` switch) turns the new one on.
+  final List<String> features;
   final _seenHelp = <String>{};
 
   /// The language the server holds for this person (`NotificationPrefs.lang`);
@@ -384,7 +397,12 @@ class FakeStudioApi extends StudioApi {
         'badge': null,
       });
     }
-    return {...me, 'seen_help': seen.toList(), 'nav': nav};
+    return {
+      ...me,
+      'seen_help': seen.toList(),
+      'nav': nav,
+      'features': features,
+    };
   }
 
   Map<String, dynamic> _meWithoutRole(dynamic me) => {
@@ -396,7 +414,25 @@ class FakeStudioApi extends StudioApi {
   };
 
   dynamic _read(String key, Map<String, dynamic> p) {
+    if (key == 'jobs.runs' && !jobsWaiting) {
+      final base = Map<String, dynamic>.from(
+        jsonDecode(_fixtures[key]!) as Map,
+      );
+      base['items'] = [
+        for (final r in base['items'] as List)
+          (r as Map)['mode'] == 'Preview' ? {...r, 'expired': true} : r,
+      ];
+      return base;
+    }
+    if (key == 'results.winning') {
+      // One fixture per grouping that has its own (origin); the others read
+      // the sample grouped by angle, with the asked grouping and days echoed.
+      final own = _fixtures['results.winning.${p['by']}'];
+      final base = jsonDecode(own ?? _fixtures['results.winning']!) as Map;
+      return {...base, 'by': '${p['by'] ?? 'angle'}', 'days': p['days'] ?? 60};
+    }
     var data = _fixture(key);
+    if (key == 'pieces.get' && data is Map) data = _pieceNow(data, p);
     if (key == 'today.get' && data is Map) data = _todayFor(data, p);
     if (key == 'inbox.to_approve' && data is Map && p['scope'] == 'approved') {
       data = _paged(_approvedSoon(data), p);
@@ -637,7 +673,68 @@ class FakeStudioApi extends StudioApi {
         'unread': ((data['unread'] as int) + _unreadDelta).clamp(0, 1 << 30),
       };
     }
-    return _overlay(data);
+    final now = _overlay(data);
+    if (key == 'pieces.library' && now is Map) return _libraryNow(now, p);
+    if (key == 'pieces.paid_view' && now is Map) return _paidViewNow(now);
+    return now;
+  }
+
+  /// `pieces.paid_view` with Ali's calls applied, as the server does: a piece he
+  /// refused or sent back for an edit is not in `ready` or `needs_fix`.
+  Map<String, dynamic> _paidViewNow(Map data) {
+    bool out(dynamic i) {
+      final d = ((i['piece'] as Map)['ad_decision'] as Map?)?['decision'];
+      return d == 'refused' || d == 'edit_asked';
+    }
+
+    final r = Map<String, dynamic>.from(data);
+    for (final k in const ['ready', 'needs_fix']) {
+      final g = Map<String, dynamic>.from(r[k] as Map);
+      final items = g['items'] as List;
+      final kept = [
+        for (final i in items)
+          if (!out(i)) i,
+      ];
+      g['count'] = (g['count'] as int) - (items.length - kept.length);
+      g['items'] = kept;
+      r[k] = g;
+    }
+    return r;
+  }
+
+  /// `pieces.library` with Ali's refusals applied: a refused piece carries the
+  /// `refused` flag, the chip counts it, and `flag=refused` lists only those.
+  Map<String, dynamic> _libraryNow(Map data, Map<String, dynamic> p) {
+    final rows = [
+      for (final r in data['items'] as List)
+        () {
+          final row = Map<String, dynamic>.from(r as Map);
+          final piece = row['piece'] as Map;
+          final refused =
+              (piece['ad_decision'] as Map?)?['decision'] == 'refused';
+          row['usage_flags'] = {
+            ...Map<String, dynamic>.from(row['usage_flags'] as Map),
+            'refused': refused,
+          };
+          return row;
+        }(),
+    ];
+    final refusedCount = rows
+        .where((r) => (r['usage_flags'] as Map)['refused'] == true)
+        .length;
+    return {
+      ...Map<String, dynamic>.from(data),
+      'items': [
+        for (final r in rows)
+          if (p['flag'] != 'refused' ||
+              (r['usage_flags'] as Map)['refused'] == true)
+            r,
+      ],
+      'counts': {
+        ...Map<String, dynamic>.from(data['counts'] as Map),
+        'refused': refusedCount,
+      },
+    };
   }
 
   /// The scorecard's gate details, as the server words them for a person whose
@@ -1607,6 +1704,11 @@ class FakeStudioApi extends StudioApi {
         };
         _ideaDelta--;
         return _overlay(base);
+      case 'paid.creative_decide':
+        return _decide(p);
+      case 'pieces.variation_from':
+      case 'references.remake':
+        return _makeIdea(key, p);
       case 'paid.ad_set_state':
         final id = p['ad_id'] as String;
         final raw = '${p['state'] ?? ''}';
@@ -1692,6 +1794,133 @@ class FakeStudioApi extends StudioApi {
   }
 
   // ----------------------------------------------------------------- helpers
+
+  // ------------------------------------------------------ paid cycle (1.15)
+
+  /// Ideas made in this run by `pieces.variation_from` / `references.remake`,
+  /// by id: `pieces.get` serves them, and a parent lists its variations.
+  final _made = <String, Map<String, dynamic>>{};
+
+  /// A piece the fake already knows from a list fixture (title, use, stage).
+  Map<String, dynamic>? _knownPiece(String id) {
+    for (final name in const ['pieces.library', 'review.queue']) {
+      final raw = _fixtures[name];
+      if (raw == null) continue;
+      for (final row in (jsonDecode(raw) as Map)['items'] as List) {
+        final piece = (row as Map)['piece'];
+        if (piece is Map && piece['id'] == id) {
+          return Map<String, dynamic>.from(piece);
+        }
+      }
+    }
+    return null;
+  }
+
+  /// `paid.creative_decide`: Ali's call on a ready creative. Take, Refuse and
+  /// Ask for an edit; the last two need a reason of 5 characters or more. The
+  /// piece is patched wherever it appears (Library rows, the board, Review).
+  Map<String, dynamic> _decide(Map<String, dynamic> p) {
+    final who = _letters[role];
+    if (who == null || !_allowed('paid.creative_decide', who)) {
+      throw const StudioNotPermitted('Only the founder or Ali may do this.');
+    }
+    final id = '${p['piece_id']}';
+    final decision = '${p['decision']}';
+    final reason = '${p['reason'] ?? ''}'.trim();
+    if ((decision == 'refuse' || decision == 'ask_edit') && reason.length < 5) {
+      throw StudioValidation('A reason is needed.', field: 'reason');
+    }
+    final known = _knownPiece(id);
+    if (known != null) {
+      final use = '${known['use']}';
+      final stage = '${known['stage']}';
+      final paid = use.contains('paid') || use.contains('Paid');
+      if (!paid || !const {'Approved', 'Scheduled', 'Posted'}.contains(stage)) {
+        throw StudioValidation(
+          'This piece is not in For ads.',
+          field: 'piece_id',
+        );
+      }
+    }
+    final patch = <String, dynamic>{
+      'ad_decision': {
+        'decision': switch (decision) {
+          'refuse' => 'refused',
+          'ask_edit' => 'edit_asked',
+          _ => 'taken',
+        },
+        'reason': reason.isEmpty ? null : reason,
+        'by': {'key': 'ali', 'full_name': 'Ali Mamdouh'},
+        'at': _stamp(),
+      },
+      if (decision == 'ask_edit') ...{
+        'stage': 'To edit',
+        'waiting_for': 'maker',
+      },
+      'modified': _stamp(),
+    };
+    _patches[id] = {...?_patches[id], ...patch};
+    final base = Map<String, dynamic>.from(
+      jsonDecode(_fixtures['paid.creative_decide']!) as Map,
+    );
+    return _overlay({
+      ...base,
+      if (known != null) ..._summaryOnly(known),
+      'id': id,
+    });
+  }
+
+  Map<String, dynamic> _summaryOnly(Map<String, dynamic> m) => {
+    for (final e in m.entries)
+      if (_summaryKeys.contains(e.key)) e.key: e.value,
+  };
+
+  /// `pieces.variation_from` and `references.remake`: a new Idea.
+  Map<String, dynamic> _makeIdea(String key, Map<String, dynamic> p) {
+    final who = _letters[role];
+    if (who == null || !_allowed(key, who)) {
+      throw const StudioNotPermitted('Only the founder or Ali may do this.');
+    }
+    final remake = key == 'references.remake';
+    final base = Map<String, dynamic>.from(jsonDecode(_fixtures[key]!) as Map);
+    final id = 'PC-${(404 + _made.length).toString().padLeft(5, '0')}';
+    final parentId = remake ? null : '${p['piece_id']}';
+    final parent = parentId == null ? null : _knownPiece(parentId);
+    final brief = '${p['brief'] ?? ''}'.trim();
+    final idea = <String, dynamic>{
+      ...base,
+      'id': id,
+      'stage': 'Idea',
+      'title': remake
+          ? (brief.isEmpty ? 'Remake of ${p['reference_id']}' : brief)
+          : '${parent?['title'] ?? base['title']}, ${brief.isEmpty ? 'variation' : brief}',
+      if (p['use'] != null) 'use': p['use'],
+      'modified': _stamp(),
+      if (remake) ...{
+        'origin': 'remake',
+        'reference': '${p['reference_id']}',
+        'why_it_won': '${p['why_it_won']}'.trim(),
+      } else ...{
+        'origin': 'variation',
+        'parent_piece': parentId,
+      },
+    };
+    _made[id] = idea;
+    return _copy(idea) as Map<String, dynamic>;
+  }
+
+  /// `pieces.get`: an Idea made in this run, and a parent's variations.
+  dynamic _pieceNow(Map data, Map<String, dynamic> p) {
+    final id = '${p['piece_id']}';
+    final made = _made[id];
+    if (made != null) return _copy(made);
+    final kids = [
+      for (final m in _made.values)
+        if (m['parent_piece'] == id) _summaryOnly(m),
+    ];
+    if (kids.isEmpty) return data;
+    return {...data, 'variations': kids};
+  }
 
   /// Applies stored patches to every object whose `id` has one.
   dynamic _overlay(dynamic v) {
@@ -1794,6 +2023,7 @@ const Map<String, Map<String, String>> fakeActionEndpoints = {
     'link': 'references.link',
     'edit': 'references.update_status',
     'set_feasibility': 'references.set_feasibility',
+    'remake': 'references.remake',
   },
   'ad': {'set_state': 'paid.ad_set_state', 'queue_remove': 'paid.queue_remove'},
   'round': {'edit': 'paid.round_set'},

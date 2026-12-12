@@ -9,6 +9,7 @@ import 'package:jarz_pos/src/core/session/session_manager.dart';
 import 'package:jarz_pos/src/features/auth/data/auth_repository.dart';
 import 'package:jarz_pos/src/studio/core/l10n/studio_locale.dart';
 import 'package:jarz_pos/src/studio/core/config/studio_config.dart';
+import 'package:jarz_pos/src/studio/core/frame/studio_frame.dart';
 import 'package:jarz_pos/src/studio/core/network/studio_api.dart';
 import 'package:jarz_pos/src/studio/core/offline/kv_store.dart';
 import 'package:jarz_pos/src/studio/data/fake/fake_studio_api.dart';
@@ -107,6 +108,7 @@ void main() {
         ProviderScope(
           overrides: [
             studioFakeProvider.overrideWithValue(true),
+            studioFrameOverrideProvider.overrideWithValue(false),
             studioApiProvider.overrideWithValue(api),
             studioKvStoreProvider.overrideWithValue(MemoryKvStore()),
             studioFakeRoleProvider.overrideWithValue('founder'),

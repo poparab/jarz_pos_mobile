@@ -73,6 +73,9 @@ function Is-StaffOnlyPath([string]$Path) {
 
 function Is-MobileRuntimePath([string]$Path) {
     if (Is-StaffOnlyPath $Path) { return $false }
+    # Markdown under lib/ (READMEs, notes) is never compiled into the app, so it must not make a
+    # release or force a full APK (a lib/**/GLOSSARY.md edit did, 2026-12-12).
+    if ($Path -like 'lib/*' -and $Path -like '*.md') { return $false }
     return (
         $Path -like 'android/*' -or
         $Path -like 'assets/*' -or

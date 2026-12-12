@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -6,6 +7,7 @@ import '../../data/models/studio_enums.dart';
 import '../../data/models/studio_models.dart';
 import 'media_strings.dart';
 import 'studio_network_image.dart';
+import 'studio_pager.dart';
 import 'studio_video_player.dart';
 import 'studio_video_pool.dart';
 import '../share/studio_share.dart';
@@ -100,102 +102,116 @@ class _StudioMediaViewerState extends ConsumerState<StudioMediaViewer> {
       backgroundColor: Colors.black,
       body: StudioVideoPoolScope(
         pool: pool,
-        child: Stack(
-          children: [
-            PageView.builder(
-              key: const ValueKey('viewer-pages'),
-              controller: _pc,
-              itemCount: n,
-              physics: _zoomed
-                  ? const NeverScrollableScrollPhysics()
-                  : const PageScrollPhysics(),
-              onPageChanged: (i) => setState(() {
-                _index = i;
-                _zoomed = false;
-              }),
-              itemBuilder: (_, i) {
-                final m = widget.items[i];
-                if (m.kind == MediaKind.video) {
-                  return Padding(
-                    padding: const EdgeInsets.only(top: 56),
-                    child: StudioVideoPlayer(
-                      media: m,
-                      active: i == _index,
-                      prefetch: (i - _index).abs() == 1,
-                      autoplay: true,
-                      muted: false,
-                    ),
+        child: StudioPagerNav(
+          autofocus: true,
+          count: n,
+          index: _index,
+          onGo: (i) => studioPagerGo(_pc, i),
+          onKey: (e) {
+            if (e is KeyDownEvent &&
+                e.logicalKey == LogicalKeyboardKey.escape) {
+              Navigator.of(context).maybePop();
+              return KeyEventResult.handled;
+            }
+            return KeyEventResult.ignored;
+          },
+          child: Stack(
+            children: [
+              PageView.builder(
+                key: const ValueKey('viewer-pages'),
+                controller: _pc,
+                itemCount: n,
+                physics: _zoomed
+                    ? const NeverScrollableScrollPhysics()
+                    : const PageScrollPhysics(),
+                onPageChanged: (i) => setState(() {
+                  _index = i;
+                  _zoomed = false;
+                }),
+                itemBuilder: (_, i) {
+                  final m = widget.items[i];
+                  if (m.kind == MediaKind.video) {
+                    return Padding(
+                      padding: const EdgeInsets.only(top: 56),
+                      child: StudioVideoPlayer(
+                        media: m,
+                        active: i == _index,
+                        prefetch: (i - _index).abs() == 1,
+                        autoplay: true,
+                        muted: false,
+                      ),
+                    );
+                  }
+                  return _ZoomableImage(
+                    media: m,
+                    onZoomChanged: (z) {
+                      if (i == _index && z != _zoomed) {
+                        setState(() => _zoomed = z);
+                      }
+                    },
                   );
-                }
-                return _ZoomableImage(
-                  media: m,
-                  onZoomChanged: (z) {
-                    if (i == _index && z != _zoomed) {
-                      setState(() => _zoomed = z);
-                    }
-                  },
-                );
-              },
-            ),
-            PositionedDirectional(
-              start: 0,
-              end: 0,
-              top: 0,
-              child: SafeArea(
-                bottom: false,
-                child: Container(
-                  height: 56,
-                  padding: const EdgeInsets.symmetric(horizontal: 4),
-                  color: const Color(0x80000000),
-                  child: Row(
-                    children: [
-                      IconButton(
-                        key: const ValueKey('viewer-close'),
-                        tooltip: t.close,
-                        color: Colors.white,
-                        icon: const Icon(Icons.close),
-                        onPressed: () => Navigator.of(context).maybePop(),
-                      ),
-                      Expanded(
-                        child: Text(
-                          n > 1 ? t.itemOf(_index + 1, n) : '',
-                          key: const ValueKey('viewer-counter'),
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(color: Colors.white),
+                },
+              ),
+              PositionedDirectional(
+                start: 0,
+                end: 0,
+                top: 0,
+                child: SafeArea(
+                  bottom: false,
+                  child: Container(
+                    height: 56,
+                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                    color: const Color(0x80000000),
+                    child: Row(
+                      children: [
+                        IconButton(
+                          key: const ValueKey('viewer-close'),
+                          tooltip: t.close,
+                          color: Colors.white,
+                          icon: const Icon(Icons.close),
+                          onPressed: () => Navigator.of(context).maybePop(),
                         ),
-                      ),
-                      StudioShareButton(
-                        key: ValueKey(
-                          'viewer-share-${widget.items[_index].id}',
+                        Expanded(
+                          child: Text(
+                            n > 1 ? t.itemOf(_index + 1, n) : '',
+                            key: const ValueKey('viewer-counter'),
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(color: Colors.white),
+                          ),
                         ),
-                        compact: true,
-                        items: [ShareItem(widget.items[_index])],
-                      ),
-                      _downloading
-                          ? const Padding(
-                              padding: EdgeInsets.all(14),
-                              child: SizedBox(
-                                width: 20,
-                                height: 20,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  color: Colors.white,
+                        StudioShareButton(
+                          key: ValueKey(
+                            'viewer-share-${widget.items[_index].id}',
+                          ),
+                          compact: true,
+                          items: [ShareItem(widget.items[_index])],
+                        ),
+                        _downloading
+                            ? const Padding(
+                                padding: EdgeInsets.all(14),
+                                child: SizedBox(
+                                  width: 20,
+                                  height: 20,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: Colors.white,
+                                  ),
                                 ),
+                              )
+                            : IconButton(
+                                key: const ValueKey('viewer-download'),
+                                tooltip: t.download,
+                                color: Colors.white,
+                                icon: const Icon(Icons.download),
+                                onPressed: _download,
                               ),
-                            )
-                          : IconButton(
-                              key: const ValueKey('viewer-download'),
-                              tooltip: t.download,
-                              color: Colors.white,
-                              icon: const Icon(Icons.download),
-                              onPressed: _download,
-                            ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -267,6 +283,9 @@ class _ZoomableImageState extends State<_ZoomableImage> {
             fit: BoxFit.contain,
             showErrorLabel: true,
             errorIcon: Icons.broken_image_outlined,
+            // Full screen and zoomable: sharper than a tile, still not the
+            // 4K original (decoded, that is 33 MB or more per picture).
+            maxDecodePx: 2048,
           ),
         ),
       ),

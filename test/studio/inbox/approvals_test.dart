@@ -59,6 +59,44 @@ void main() {
       expect(groups.last.date, DateTime(2026, 12, 1));
     });
 
+    test('cards made for ads get their own group after the days', () {
+      final ads = _at(
+        _card('PC-00147-v1'),
+        null,
+      ).copyWith(forAds: true, groupLabel: 'For ads (no date)');
+      final groups = groupApprovals([ads, ...all], _fri9);
+      expect(groups.map((g) => g.kind), [
+        ApprovalDay.today,
+        ApprovalDay.tomorrow,
+        ApprovalDay.later,
+        ApprovalDay.forAds,
+      ]);
+      expect(groups.last.label, 'For ads (no date)');
+      expect(groups.last.cards.single.version.id, 'PC-00147-v1');
+    });
+
+    test(
+      'for_ads and group_label are optional, the old server still parses',
+      () {
+        final json =
+            jsonDecode(studioFixtures['inbox.to_approve']!)
+                as Map<String, dynamic>;
+        final first = Map<String, dynamic>.of(
+          (json['items'] as List).first as Map<String, dynamic>,
+        )..removeWhere((k, _) => k == 'for_ads' || k == 'group_label');
+        final old = ApproveCard.fromJson(first);
+        expect(old.forAds, isNull);
+        expect(old.groupLabel, isNull);
+        final withAds = ApproveCard.fromJson({
+          ...first,
+          'for_ads': true,
+          'group_label': 'للإعلانات (من غير تاريخ)',
+        });
+        expect(withAds.forAds, isTrue);
+        expect(withAds.groupLabel, 'للإعلانات (من غير تاريخ)');
+      },
+    );
+
     test('a slot that has passed is overdue and sorts first', () {
       final groups = groupApprovals(all, DateTime(2026, 11, 27, 21));
       expect(groups.first.kind, ApprovalDay.overdue);

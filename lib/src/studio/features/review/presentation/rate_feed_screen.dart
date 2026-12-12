@@ -1,5 +1,6 @@
 import '../../../shared/hide_stories.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -9,6 +10,8 @@ import '../../../data/models/studio_models.dart';
 import '../../../data/paging.dart';
 import '../../../shared/how_this_works_sheet.dart';
 import '../../../shared/media/studio_media_widgets.dart';
+import '../../../shared/media/media_strings.dart';
+import '../../../shared/media/studio_pager.dart';
 import '../../../shared/studio_async_view.dart';
 import '../../../shared/verdict_badge.dart';
 import '../../../shared/view_edit_scaffold.dart';
@@ -130,6 +133,9 @@ class _FeedState extends ConsumerState<_Feed> {
   bool _muted = true;
   bool _loadFailed = false;
 
+  /// The slide shown on a card with several files: version id to position.
+  final Map<String, int> _slides = {};
+
   /// A comment written before tapping a number: version id to text.
   final Map<String, String> _drafts = {};
 
@@ -166,6 +172,63 @@ class _FeedState extends ConsumerState<_Feed> {
       duration: const Duration(milliseconds: 250),
       curve: Curves.easeOut,
     );
+  }
+
+  void _prev() {
+    if (!_pc.hasClients || _index <= 0) return;
+    _pc.previousPage(
+      duration: const Duration(milliseconds: 250),
+      curve: Curves.easeOut,
+    );
+  }
+
+  void _setSlide(RateCard card, int i) {
+    final id = rateCardId(card);
+    if (id != null) setState(() => _slides[id] = i);
+  }
+
+  /// Keys while the queue has focus: Up / K previous card, Down / J next,
+  /// Left / Right the slides of this card, 1 to 5 rate it. A number rates
+  /// exactly as a tap on it does: same call, same "saved" line, same undo.
+  KeyEventResult _onKey(FocusNode node, KeyEvent e) {
+    if (e is KeyUpEvent) return KeyEventResult.ignored;
+    final k = e.logicalKey;
+    if (k == LogicalKeyboardKey.arrowUp || k == LogicalKeyboardKey.keyK) {
+      _prev();
+      return KeyEventResult.handled;
+    }
+    if (k == LogicalKeyboardKey.arrowDown || k == LogicalKeyboardKey.keyJ) {
+      _next();
+      return KeyEventResult.handled;
+    }
+    if (_index >= _cards.length) return KeyEventResult.ignored;
+    final card = _cards[_index];
+    final id = rateCardId(card)!;
+    final step = studioPagerStep(Directionality.of(context), k);
+    if (step != 0) {
+      final n = rateCardMedia(card).length;
+      final to = (_slides[id] ?? 0) + step;
+      if (to >= 0 && to < n) _setSlide(card, to);
+      return KeyEventResult.handled;
+    }
+    if (e is KeyDownEvent &&
+        !HardwareKeyboard.instance.isControlPressed &&
+        !HardwareKeyboard.instance.isMetaPressed &&
+        !HardwareKeyboard.instance.isAltPressed) {
+      final score = {
+        LogicalKeyboardKey.digit1: 1,
+        LogicalKeyboardKey.digit2: 2,
+        LogicalKeyboardKey.digit3: 3,
+        LogicalKeyboardKey.digit4: 4,
+        LogicalKeyboardKey.digit5: 5,
+      }[k];
+      if (score != null) {
+        final rated = ref.read(rateFeedControllerProvider).rated;
+        if (!rated.containsKey(id)) _rate(card, score);
+        return KeyEventResult.handled;
+      }
+    }
+    return KeyEventResult.ignored;
   }
 
   Future<void> _rate(RateCard card, int score) async {
@@ -232,57 +295,65 @@ class _FeedState extends ConsumerState<_Feed> {
     final t = ReviewStrings.of(context);
     return StudioVideoPoolScope(
       pool: pool,
-      child: ColoredBox(
-        color: Colors.black,
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 520),
-            child: PageView.builder(
-              key: const ValueKey('rate-feed'),
-              scrollDirection: Axis.vertical,
-              controller: _pc,
-              itemCount: cards.length + 1,
-              onPageChanged: _onPage,
-              itemBuilder: (context, i) {
-                if (i >= cards.length) {
-                  return _EndPage(
-                    hasMore: widget.hasMore,
-                    loading: widget.loadingMore,
-                    failed: _loadFailed,
-                    onRetry: _loadMore,
-                    onBack: () {
-                      final r = GoRouter.maybeOf(context);
-                      if (r == null) {
-                        Navigator.of(context).maybePop();
-                      } else if (r.canPop()) {
-                        r.pop();
-                      } else {
-                        r.go(widget.parentRoute);
-                      }
-                    },
+      child: Focus(
+        autofocus: true,
+        onKeyEvent: _onKey,
+        child: ColoredBox(
+          color: Colors.black,
+          child: Center(
+            child: ConstrainedBox(
+              // Wider on a laptop so the creative is bigger; a phone is unchanged.
+              constraints: const BoxConstraints(maxWidth: 900),
+              child: PageView.builder(
+                key: const ValueKey('rate-feed'),
+                scrollDirection: Axis.vertical,
+                controller: _pc,
+                itemCount: cards.length + 1,
+                onPageChanged: _onPage,
+                itemBuilder: (context, i) {
+                  if (i >= cards.length) {
+                    return _EndPage(
+                      hasMore: widget.hasMore,
+                      loading: widget.loadingMore,
+                      failed: _loadFailed,
+                      onRetry: _loadMore,
+                      onBack: () {
+                        final r = GoRouter.maybeOf(context);
+                        if (r == null) {
+                          Navigator.of(context).maybePop();
+                        } else if (r.canPop()) {
+                          r.pop();
+                        } else {
+                          r.go(widget.parentRoute);
+                        }
+                      },
+                    );
+                  }
+                  final card = cards[i];
+                  final id = rateCardId(card)!;
+                  return _CardPage(
+                    key: ValueKey('rate-card-$id'),
+                    card: card,
+                    active: i == _index,
+                    near: (i - _index).abs() == 1,
+                    muted: _muted,
+                    position: t.feedPosition(
+                      i + 1,
+                      widget.hasMore ? null : cards.length,
+                    ),
+                    myScore: rated[id],
+                    hasDraft: _drafts.containsKey(id),
+                    slide: _slides[id] ?? 0,
+                    onSlide: (s) => _setSlide(card, s),
+                    onPrev: i > 0 ? _prev : null,
+                    onRate: (s) => _rate(card, s),
+                    onSkip: _next,
+                    onComment: () => _addComment(card),
+                    onDetails: () => _openDetails(card),
+                    onToggleMute: () => setState(() => _muted = !_muted),
                   );
-                }
-                final card = cards[i];
-                final id = rateCardId(card)!;
-                return _CardPage(
-                  key: ValueKey('rate-card-$id'),
-                  card: card,
-                  active: i == _index,
-                  near: (i - _index).abs() == 1,
-                  muted: _muted,
-                  position: t.feedPosition(
-                    i + 1,
-                    widget.hasMore ? null : cards.length,
-                  ),
-                  myScore: rated[id],
-                  hasDraft: _drafts.containsKey(id),
-                  onRate: (s) => _rate(card, s),
-                  onSkip: _next,
-                  onComment: () => _addComment(card),
-                  onDetails: () => _openDetails(card),
-                  onToggleMute: () => setState(() => _muted = !_muted),
-                );
-              },
+                },
+              ),
             ),
           ),
         ),
@@ -301,6 +372,9 @@ class _CardPage extends StatelessWidget {
     required this.position,
     required this.myScore,
     required this.hasDraft,
+    required this.slide,
+    required this.onSlide,
+    required this.onPrev,
     required this.onRate,
     required this.onSkip,
     required this.onComment,
@@ -315,6 +389,9 @@ class _CardPage extends StatelessWidget {
   final String position;
   final int? myScore;
   final bool hasDraft;
+  final int slide;
+  final ValueChanged<int> onSlide;
+  final VoidCallback? onPrev;
   final ValueChanged<int> onRate;
   final VoidCallback onSkip;
   final VoidCallback onComment;
@@ -326,7 +403,8 @@ class _CardPage extends StatelessWidget {
     final t = ReviewStrings.of(context);
     final v = card.version;
     final media = rateCardMedia(card);
-    final first = media.isEmpty ? null : media.first;
+    final at = media.isEmpty ? 0 : slide.clamp(0, media.length - 1);
+    final first = media.isEmpty ? null : media[at];
     final verdict = v?.verdict == null ? null : uiVerdict(v!.verdict!.verdict);
     final rated = myScore != null;
     const onVideo = TextStyle(color: Colors.white);
@@ -354,24 +432,36 @@ class _CardPage extends StatelessWidget {
               ],
             ),
           )
-        else if (first.kind == MediaKind.video)
-          StudioVideoPlayer(
-            media: first,
-            active: active,
-            prefetch: near,
-            autoplay: true,
-            muted: muted,
-            showControls: false,
-          )
         else
-          GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: () => openStudioMediaViewer(context, items: media),
-            child: StudioThumb(
-              media: first,
-              fit: BoxFit.contain,
-              radius: BorderRadius.zero,
-            ),
+          StudioPagerNav(
+            count: media.length,
+            index: at,
+            onGo: onSlide,
+            // The queue handles Left / Right itself.
+            handleKeys: false,
+            child: first.kind == MediaKind.video
+                ? StudioVideoPlayer(
+                    key: ValueKey('feed-video-${first.id}'),
+                    media: first,
+                    active: active,
+                    prefetch: near,
+                    autoplay: true,
+                    muted: muted,
+                    showControls: false,
+                  )
+                : GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => openStudioMediaViewer(
+                      context,
+                      items: media,
+                      initialIndex: at,
+                    ),
+                    child: StudioThumb(
+                      media: first,
+                      fit: BoxFit.contain,
+                      radius: BorderRadius.zero,
+                    ),
+                  ),
           ),
         // Dark fades under the controls and behind the counter so the text
         // reads on any picture.
@@ -406,12 +496,34 @@ class _CardPage extends StatelessWidget {
           ),
         ),
         PositionedDirectional(
-          top: StudioSpacing.sm,
-          start: StudioSpacing.md,
-          child: Text(
-            position,
-            key: const ValueKey('feed-position'),
-            style: onVideo,
+          top: StudioSpacing.xs,
+          start: StudioSpacing.xs,
+          child: Row(
+            children: [
+              if (onPrev != null)
+                IconButton(
+                  key: const ValueKey('feed-prev'),
+                  tooltip: t.feedPrevious,
+                  color: Colors.white,
+                  onPressed: onPrev,
+                  icon: const Icon(Icons.expand_less),
+                )
+              else
+                const SizedBox(width: StudioSpacing.sm),
+              Text(
+                position,
+                key: const ValueKey('feed-position'),
+                style: onVideo,
+              ),
+              if (media.length > 1) ...[
+                const SizedBox(width: StudioSpacing.md),
+                Text(
+                  MediaStrings.of(context).itemOf(at + 1, media.length),
+                  key: const ValueKey('feed-slide-counter'),
+                  style: onVideo.copyWith(fontSize: 12),
+                ),
+              ],
+            ],
           ),
         ),
         if (first?.kind == MediaKind.video)

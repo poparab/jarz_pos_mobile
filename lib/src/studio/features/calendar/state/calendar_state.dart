@@ -8,7 +8,7 @@ enum CalendarMode { week, month }
 
 /// Today's date in Cairo. Tests override it.
 final calendarTodayProvider = Provider<DateTime>((ref) {
-  final cairo = DateTime.now().toUtc().add(const Duration(hours: 2));
+  final cairo = CairoTime.now();
   return DateTime(cairo.year, cairo.month, cairo.day);
 });
 

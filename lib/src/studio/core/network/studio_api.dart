@@ -278,8 +278,9 @@ class NoReplayOfflineQueue extends OfflineQueue {
 /// these overrides and keeps sending them.
 List<Override> studioRootOverrides() => [
   dioProvider.overrideWith(
-    (ref) => buildSessionDio(ref, sendBuildIdentity: false)
-      ..interceptors.add(AppIdentityInterceptor('studio')),
+    (ref) =>
+        buildSessionDio(ref, sendBuildIdentity: false)
+          ..interceptors.add(AppIdentityInterceptor('studio')),
   ),
 ];
 
@@ -314,6 +315,7 @@ final studioApiProvider = Provider<StudioApi>((ref) {
       textDecisions: true,
       firstLogin: true,
       storyFrames: true,
+      jobsWaiting: true,
     );
   }
   return DioStudioApi(

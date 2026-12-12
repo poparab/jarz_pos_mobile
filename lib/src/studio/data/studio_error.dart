@@ -40,6 +40,11 @@ sealed class StudioError implements Exception {
         case 'NOT_FOUND':
           return StudioNotFound(message, statusCode: status);
         case 'VALIDATION':
+        // Contract 1.15: the paid cycle's own refusals read as a validation
+        // problem with the server's plain sentence.
+        case 'NOT_FOR_ADS':
+        case 'REASON_REQUIRED':
+        case 'REMAKE_FROM_ORIGINAL':
           return StudioValidation(message, field: field, statusCode: status);
         case 'GATE_FAILED':
           return StudioGateFailed(

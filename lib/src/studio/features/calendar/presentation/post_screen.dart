@@ -21,6 +21,8 @@ import '../../pieces/pieces_strings.dart';
 import '../../pieces/presentation/piece_widgets.dart';
 import '../../results/presentation/piece_results_screen.dart' show ReadRow;
 import '../../../shared/studio_tr.dart';
+import '../../pieces/presentation/piece_panel_parts.dart' show PanelBar;
+import '../../plan/post_panel_parts.dart';
 import '../calendar_strings.dart';
 import '../data/calendar_repository.dart';
 import '../state/cairo_format.dart';
@@ -33,9 +35,15 @@ import 'post_slot_form.dart';
 /// slot, who posts it, its state, what happened, and the actions the server
 /// lists for this person.
 class PostScreen extends ConsumerStatefulWidget {
-  const PostScreen({super.key, required this.postId});
+  const PostScreen({super.key, required this.postId, this.panel});
 
   final String postId;
+
+  /// Set when the post is drawn as the side panel of Plan (the restructured
+  /// frame): a panel bar instead of a page bar, the creative in AR and EN,
+  /// the caption as AR | EN tabs, and "Open in Review" in place of Approve.
+  /// Null: the page it always was.
+  final PostPanelHost? panel;
 
   @override
   ConsumerState<PostScreen> createState() => _PostScreenState();
@@ -62,7 +70,7 @@ class _PostScreenState extends ConsumerState<PostScreen> {
     } on StudioNotFound {
       if (mounted) {
         showSnack(context, c.gone);
-        context.go('/calendar');
+        context.go(widget.panel?.closePath ?? '/calendar');
       }
     } on StudioNotPermitted catch (e) {
       // The actions were stale: say so and reload.
@@ -202,6 +210,85 @@ class _PostScreenState extends ConsumerState<PostScreen> {
     final value = ref.watch(postProvider(widget.postId));
     final post = value.valueOrNull;
 
+    final host = widget.panel;
+    final content = StudioAsyncView<SocialPost>(
+      value: value,
+      onRetry: () => _notifier.refresh(),
+      isEmpty: (_) => false,
+      empty: StudioEmptyConfig(
+        purpose: c.emptyPostPurpose,
+        firstStep: c.emptyPostFirst,
+      ),
+      builder: (context, p) => RefreshIndicator(
+        onRefresh: _notifier.refresh,
+        child: ListView(
+          key: const ValueKey('post-body'),
+          padding: const EdgeInsets.all(StudioSpacing.gutter),
+          children: [
+            if (host != null)
+              PostCreativePanes(post: p)
+            else
+              _Creative(post: p),
+            if (p.frames.isNotEmpty)
+              _Frames(post: p, busy: _busy, onFrame: (f, s) => _frame(p, f, s)),
+            _Links(post: p, panel: host),
+            if (host != null)
+              PostCaptionTabs(
+                post: p,
+                busy: _busy,
+                onEdit: () => _editCaption(p),
+              )
+            else
+              _CaptionBlock(
+                post: p,
+                busy: _busy,
+                onEdit: () => _editCaption(p),
+              ),
+            _SlotBlock(
+              post: p,
+              busy: _busy,
+              onMove: () => _openSlot(p, SlotFormMode.move),
+              onEditSlot: () => _openSlot(p, SlotFormMode.edit),
+              panel: host,
+            ),
+            _Approval(post: p),
+            _Checks(post: p),
+            _Log(post: p),
+            _PostResults(post: p),
+            if (p.actions.contains('mark_posted')) _HandPost(post: p),
+            _Actions(
+              post: p,
+              busy: _busy,
+              onMarkPosted: _markPosted,
+              onWontPost: _wontPost,
+              onRetry: _retry,
+              onSendTikTokNow: _sendTikTokNow,
+            ),
+            const SizedBox(height: StudioSpacing.xxl),
+          ],
+        ),
+      ),
+    );
+
+    if (host != null) {
+      return Material(
+        color: Theme.of(context).scaffoldBackgroundColor,
+        child: Column(
+          key: ValueKey('post-panel-${widget.postId}'),
+          children: [
+            PanelBar(
+              title: post?.title ?? c.postHelpTitle,
+              closePath: host.closePath,
+              onEdit: post != null && post.actions.contains('edit')
+                  ? () => _openSlot(post, SlotFormMode.edit)
+                  : null,
+            ),
+            Expanded(child: content),
+          ],
+        ),
+      );
+    }
+
     return ViewEditScaffold(
       title: post?.title ?? c.postHelpTitle,
       parentRoute: '/calendar',
@@ -222,56 +309,7 @@ class _PostScreenState extends ConsumerState<PostScreen> {
           ),
         ),
       ],
-      body: StudioAsyncView<SocialPost>(
-        value: value,
-        onRetry: () => _notifier.refresh(),
-        isEmpty: (_) => false,
-        empty: StudioEmptyConfig(
-          purpose: c.emptyPostPurpose,
-          firstStep: c.emptyPostFirst,
-        ),
-        builder: (context, p) => RefreshIndicator(
-          onRefresh: _notifier.refresh,
-          child: ListView(
-            key: const ValueKey('post-body'),
-            padding: const EdgeInsets.all(StudioSpacing.gutter),
-            children: [
-              _Creative(post: p),
-              if (p.frames.isNotEmpty)
-                _Frames(
-                  post: p,
-                  busy: _busy,
-                  onFrame: (f, s) => _frame(p, f, s),
-                ),
-              _Links(post: p),
-              _CaptionBlock(
-                post: p,
-                busy: _busy,
-                onEdit: () => _editCaption(p),
-              ),
-              _SlotBlock(
-                post: p,
-                busy: _busy,
-                onMove: () => _openSlot(p, SlotFormMode.move),
-              ),
-              _Approval(post: p),
-              _Checks(post: p),
-              _Log(post: p),
-              _PostResults(post: p),
-              if (p.actions.contains('mark_posted')) _HandPost(post: p),
-              _Actions(
-                post: p,
-                busy: _busy,
-                onMarkPosted: _markPosted,
-                onWontPost: _wontPost,
-                onRetry: _retry,
-                onSendTikTokNow: _sendTikTokNow,
-              ),
-              const SizedBox(height: StudioSpacing.xxl),
-            ],
-          ),
-        ),
-      ),
+      body: content,
     );
   }
 }
@@ -525,8 +563,9 @@ class _FrameThumb extends StatelessWidget {
 }
 
 class _Links extends StatelessWidget {
-  const _Links({required this.post});
+  const _Links({required this.post, this.panel});
   final SocialPost post;
+  final PostPanelHost? panel;
 
   @override
   Widget build(BuildContext context) {
@@ -543,14 +582,22 @@ class _Links extends StatelessWidget {
             TextButton.icon(
               key: const ValueKey('open-piece'),
               icon: const Icon(Icons.article_outlined),
-              onPressed: () => context.push('/pieces/${post.piece!.id}'),
+              onPressed: () => context.push(
+                panel == null
+                    ? '/pieces/${post.piece!.id}'
+                    : '/library/piece/${post.piece!.id}',
+              ),
               label: Text(c.openPiece),
             ),
           if (post.versionId != null)
             TextButton.icon(
               key: const ValueKey('open-version'),
               icon: const Icon(Icons.layers_outlined),
-              onPressed: () => context.push('/versions/${post.versionId}'),
+              onPressed: () => context.push(
+                panel == null
+                    ? '/versions/${post.versionId}'
+                    : '/review/v/${post.versionId}',
+              ),
               label: Text(c.openVersion),
             ),
         ],
@@ -647,11 +694,17 @@ class _SlotBlock extends StatelessWidget {
     required this.post,
     required this.busy,
     required this.onMove,
+    this.onEditSlot,
+    this.panel,
   });
 
   final SocialPost post;
   final bool busy;
   final VoidCallback onMove;
+
+  /// The pencil next to the time (panel only).
+  final VoidCallback? onEditSlot;
+  final PostPanelHost? panel;
 
   @override
   Widget build(BuildContext context) {
@@ -717,11 +770,17 @@ class _SlotBlock extends StatelessWidget {
               style: Theme.of(context).textTheme.bodySmall,
             ),
           ),
-        if (post.postState == PostState.needsApproval ||
+        if (panel != null && postWaitsOnFounder(post))
+          PostWaitingBanner(post: post)
+        else if (post.postState == PostState.needsApproval ||
             post.postState == PostState.missed)
           Padding(
             padding: const EdgeInsets.only(top: StudioSpacing.sm),
-            child: PostStateActions(postId: post.id, state: post.postState!),
+            child: PostStateActions(
+              postId: post.id,
+              state: post.postState!,
+              versionId: post.versionId,
+            ),
           ),
         const SizedBox(height: StudioSpacing.md),
         row(
@@ -729,12 +788,28 @@ class _SlotBlock extends StatelessWidget {
           post.channel == null ? '' : names.channel(post.channel!),
           key: const ValueKey('post-channel'),
         ),
-        row(
-          Icons.schedule,
-          post.slotTime == null
-              ? c.noTime
-              : '${CairoFormat.full(CairoTime.parse(post.slotTime)!, ar)}, ${CairoTime.time(CairoTime.parse(post.slotTime)!)}',
-          key: const ValueKey('post-slot'),
+        Row(
+          children: [
+            Expanded(
+              child: row(
+                Icons.schedule,
+                post.slotTime == null
+                    ? c.noTime
+                    : '${CairoFormat.full(CairoTime.parse(post.slotTime)!, ar)}, ${CairoTime.time(CairoTime.parse(post.slotTime)!)}',
+                key: const ValueKey('post-slot'),
+              ),
+            ),
+            if (panel != null &&
+                onEditSlot != null &&
+                post.actions.contains('edit'))
+              IconButton(
+                key: const ValueKey('post-slot-edit'),
+                tooltip: c.actionEditSlot,
+                visualDensity: VisualDensity.compact,
+                icon: const Icon(Icons.edit_outlined, size: 18),
+                onPressed: busy ? null : onEditSlot,
+              ),
+          ],
         ),
         row(
           Icons.person_outline,

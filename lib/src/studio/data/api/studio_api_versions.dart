@@ -183,4 +183,21 @@ mixin StudioApiVersions on StudioApiCore {
     );
     return PieceVersion.fromJson(Map<String, dynamic>.from(d as Map));
   }
+
+  /// `versions.rate_defer` (POST).
+  Future<RateDeferred> versionsRateDefer({
+    required String versionId,
+    bool? undo,
+    String? requestId,
+  }) async {
+    final d = await call(
+      'jarz_social.api.studio.versions.rate_defer',
+      params: {
+        'version_id': versionId,
+        if (undo != null) 'undo': undo,
+        'request_id': requestId ?? newRequestId(),
+      },
+    );
+    return RateDeferred.fromJson(Map<String, dynamic>.from(d as Map));
+  }
 }

@@ -1,4 +1,10 @@
+import '../../../core/frame/studio_frame.dart';
 import '../../../shared/hide_stories.dart';
+import '../../../shared/layout/tab_workspace.dart';
+import '../../paid/data/paid_repository.dart';
+import '../../plan/plan_lanes.dart';
+import '../../plan/plan_strings.dart';
+import '../../plan/post_panel.dart';
 import '../../../shared/posted_group.dart';
 import '../../../shared/layout/studio_layout.dart';
 import '../../../shared/studio_chips.dart';
@@ -34,7 +40,13 @@ import 'post_slot_form.dart';
 /// The Calendar tab: week by default, a month overview, a jump to today and a
 /// channel filter. Lead, founder and story lead can add a post to a slot.
 class CalendarScreen extends ConsumerWidget {
-  const CalendarScreen({super.key});
+  const CalendarScreen({super.key, this.selectedPostId, this.selectedMomentId});
+
+  /// The post open in the side panel (`/plan/post/:id`, the new frame).
+  final String? selectedPostId;
+
+  /// The moment open in the side panel (`/plan/moment/:id`, wide windows).
+  final String? selectedMomentId;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -53,15 +65,94 @@ class CalendarScreen extends ConsumerWidget {
     final window = calendarWindowFor(mode, anchor);
     final range = ref.watch(calendarRangeProvider(window));
     final copy = t.screen(StudioScreen.calendar);
+    // The new frame: Plan, with lanes and the post panel beside the week.
+    final frame = ref.watch(studioFrameOnProvider);
+    final lane = frame
+        ? ref.watch(planEffectiveLaneProvider)
+        : PlanLane.organic;
+    final canSeePaid = frame && ref.watch(planCanSeePaidProvider);
+    final overview = canSeePaid
+        ? ref.watch(paidOverviewProvider).valueOrNull
+        : null;
+    final paidByDay = canSeePaid && range.valueOrNull != null
+        ? paidLaneItems(
+            range.requireValue,
+            PlanStrings.of(context),
+            overview: overview,
+          )
+        : const <String, List<PaidLaneItem>>{};
+    final showOrganic = lane != PlanLane.paid;
+    final showPaid = lane != PlanLane.organic;
+
+    // A phone with a post open: the post is the whole page.
+    if (frame && selectedPostId != null && !context.isWideScreen) {
+      return Scaffold(
+        body: SafeArea(
+          child: PostPanel(
+            postId: selectedPostId!,
+            host: const PostPanelHost(),
+          ),
+        ),
+      );
+    }
 
     Future<void> addPost(DateTime? day) async {
       final saved = await showPostSlotForm(context, initialDate: day);
       if (saved == true) ref.invalidate(calendarRangeProvider);
     }
 
+    Widget weekBody() => StudioAsyncView<CalendarRange>(
+      value: range,
+      onRetry: () => ref.invalidate(calendarRangeProvider),
+      isEmpty: (r) =>
+          r.posts.isEmpty &&
+          r.moments.isEmpty &&
+          r.shoots.isEmpty &&
+          paidByDay.isEmpty,
+      empty: StudioEmptyConfig(
+        purpose: copy.purpose,
+        firstStep: copy.firstStep,
+        icon: Icons.event_outlined,
+        actionLabel: canSet ? c.addPost : null,
+        onAction: canSet ? () => addPost(anchor) : null,
+      ),
+      builder: (context, r) {
+        final posts = [
+          for (final p in r.posts)
+            if (showOrganic &&
+                (channel == null || p.channel == channel) &&
+                (status == null || p.postState == status))
+              p,
+        ];
+        return RefreshIndicator(
+          onRefresh: () async =>
+              ref.refresh(calendarRangeProvider(window).future),
+          child: mode == CalendarMode.week
+              ? _WeekView(
+                  start: CairoTime.weekStart(anchor),
+                  today: today,
+                  range: r,
+                  posts: posts,
+                  // Asking for Published posts on purpose shows them.
+                  foldPosted: status != PostState.posted,
+                  canAdd: canSet,
+                  onAdd: addPost,
+                  showOrganic: showOrganic,
+                  paidByDay: showPaid ? paidByDay : const {},
+                )
+              : _MonthView(
+                  anchor: anchor,
+                  today: today,
+                  posts: posts,
+                  moments: r.moments,
+                ),
+        );
+      },
+    );
+
     return ViewEditScaffold(
       contentWidth: StudioContentWidth.full,
-      title: t.tabCalendar,
+      title: frame ? PlanStrings.of(context).plan : t.tabCalendar,
       rootTab: true,
       screen: StudioScreen.calendar,
       showLanguageSwitch: false,
@@ -84,51 +175,35 @@ class CalendarScreen extends ConsumerWidget {
             filterCount: (channel == null ? 0 : 1) + (status == null ? 0 : 1),
           ),
           const HideStoriesChip(),
+          if (frame) const PlanLaneChips(),
           ActiveFilterPills(channel: channel, status: status),
           CalendarBanner(window: window),
           Expanded(
-            child: StudioAsyncView<CalendarRange>(
-              value: range,
-              onRetry: () => ref.invalidate(calendarRangeProvider),
-              isEmpty: (r) =>
-                  r.posts.isEmpty && r.moments.isEmpty && r.shoots.isEmpty,
-              empty: StudioEmptyConfig(
-                purpose: copy.purpose,
-                firstStep: copy.firstStep,
-                icon: Icons.event_outlined,
-                actionLabel: canSet ? c.addPost : null,
-                onAction: canSet ? () => addPost(anchor) : null,
-              ),
-              builder: (context, r) {
-                final posts = [
-                  for (final p in r.posts)
-                    if ((channel == null || p.channel == channel) &&
-                        (status == null || p.postState == status))
-                      p,
-                ];
-                return RefreshIndicator(
-                  onRefresh: () async =>
-                      ref.refresh(calendarRangeProvider(window).future),
-                  child: mode == CalendarMode.week
-                      ? _WeekView(
-                          start: CairoTime.weekStart(anchor),
-                          today: today,
-                          range: r,
-                          posts: posts,
-                          // Asking for Published posts on purpose shows them.
-                          foldPosted: status != PostState.posted,
-                          canAdd: canSet,
-                          onAdd: addPost,
-                        )
-                      : _MonthView(
-                          anchor: anchor,
-                          today: today,
-                          posts: posts,
-                          moments: r.moments,
-                        ),
-                );
-              },
-            ),
+            child: frame
+                ? TabWorkspace(
+                    selectedId: selectedPostId ?? selectedMomentId,
+                    detailPath: (id) => '/plan/post/$id',
+                    detailWidth: MediaQuery.sizeOf(context).width >= 1440
+                        ? 520
+                        : 440,
+                    listBuilder: (context, selected, open) => weekBody(),
+                    detailBuilder: (context, id) {
+                      if (id == selectedMomentId) {
+                        final m = range.valueOrNull?.moments
+                            .where((m) => m.id == id)
+                            .firstOrNull;
+                        return m == null
+                            ? const SizedBox.shrink()
+                            : MomentSheet(
+                                key: ValueKey('moment-$id'),
+                                moment: m,
+                                onClose: () => context.go('/plan'),
+                              );
+                      }
+                      return PostPanel(postId: id, host: const PostPanelHost());
+                    },
+                  )
+                : weekBody(),
           ),
         ],
       ),
@@ -329,8 +404,14 @@ class _WeekView extends StatefulWidget {
     required this.canAdd,
     required this.onAdd,
     this.foldPosted = true,
+    this.showOrganic = true,
+    this.paidByDay = const {},
   });
 
+  /// The Organic lane (posts, moments, shoots) and the Paid lane entries by
+  /// day (`yyyy-mm-dd`), for the restructured Plan.
+  final bool showOrganic;
+  final Map<String, List<PaidLaneItem>> paidByDay;
   final bool foldPosted;
   final DateTime start;
   final DateTime today;
@@ -403,6 +484,8 @@ class _WeekViewState extends State<_WeekView> {
         onAdd: () => onAdd(day),
         column: context.isWideScreen,
         foldPosted: widget.foldPosted,
+        showOrganic: widget.showOrganic,
+        paid: widget.paidByDay[CairoTime.date(day)] ?? const [],
       );
     }
 
@@ -459,7 +542,12 @@ class _DayBlock extends StatelessWidget {
     required this.onAdd,
     this.column = false,
     this.foldPosted = true,
+    this.showOrganic = true,
+    this.paid = const [],
   });
+
+  final bool showOrganic;
+  final List<PaidLaneItem> paid;
 
   /// Published posts fold into one chip (false: they are the ask, show them).
   final bool foldPosted;
@@ -535,7 +623,8 @@ class _DayBlock extends StatelessWidget {
                 ),
             ],
           ),
-          if (moments.isNotEmpty || shoots.isNotEmpty)
+          if (paid.isNotEmpty) PaidLaneBlock(day: dateKey, items: paid),
+          if (showOrganic && (moments.isNotEmpty || shoots.isNotEmpty))
             Padding(
               padding: const EdgeInsets.only(bottom: StudioSpacing.xs),
               child: Wrap(
@@ -548,7 +637,9 @@ class _DayBlock extends StatelessWidget {
                       avatar: const Icon(Icons.star_outline, size: 16),
                       label: Text(m.title),
                       visualDensity: VisualDensity.compact,
-                      onPressed: () => MomentSheet.show(context, m),
+                      onPressed: () => column
+                          ? context.go('/plan/moment/${m.id}')
+                          : MomentSheet.show(context, m),
                     ),
                   for (final s in shoots)
                     StudioActionChip(
@@ -560,7 +651,11 @@ class _DayBlock extends StatelessWidget {
                 ],
               ),
             ),
-          if (posts.isEmpty)
+          if (showOrganic &&
+              posts.isEmpty &&
+              paid.isEmpty &&
+              moments.isEmpty &&
+              shoots.isEmpty)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: StudioSpacing.xs),
               child: Text(c.nothingPlanned, style: textTheme.bodySmall),

@@ -24,6 +24,8 @@ abstract class MediaStrings {
   String get image;
   String itemOf(int index, int total);
   String get zoomHint;
+  String get previous;
+  String get next;
 }
 
 class MediaStringsEn extends MediaStrings {
@@ -56,6 +58,10 @@ class MediaStringsEn extends MediaStrings {
   String itemOf(int index, int total) => '$index of $total';
   @override
   String get zoomHint => 'Pinch to zoom';
+  @override
+  String get previous => 'Previous';
+  @override
+  String get next => 'Next';
 }
 
 class MediaStringsAr extends MediaStrings {
@@ -88,4 +94,8 @@ class MediaStringsAr extends MediaStrings {
   String itemOf(int index, int total) => '$index من $total';
   @override
   String get zoomHint => 'قرّب بصابعين';
+  @override
+  String get previous => 'اللي قبله';
+  @override
+  String get next => 'اللي بعده';
 }

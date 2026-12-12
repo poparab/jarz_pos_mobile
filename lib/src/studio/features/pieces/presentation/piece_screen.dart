@@ -21,21 +21,29 @@ import '../../../shared/view_edit_scaffold.dart';
 import '../../calendar/presentation/calendar_widgets.dart';
 import '../../calendar/state/cairo_format.dart';
 import '../../calendar/state/cairo_time.dart';
+import '../../paid_cycle/presentation/panel_section.dart';
 import '../../review/presentation/review_helpers.dart' show versionMedia;
 import '../data/pieces_repository.dart';
 import '../pieces_strings.dart';
 import '../state/piece_filters.dart';
 import 'add_version_screen.dart';
 import 'piece_edit_screen.dart';
+import 'piece_panel_parts.dart';
 import 'piece_widgets.dart';
 
 /// The piece screen (`/pieces/:id`): where the piece is, what happens next and
 /// who has it, then everything about it. Buttons come only from the piece's
 /// `actions` and `next_moves`.
 class PieceScreen extends ConsumerStatefulWidget {
-  const PieceScreen({super.key, required this.pieceId});
+  const PieceScreen({super.key, required this.pieceId, this.panel});
 
   final String pieceId;
+
+  /// Set when the piece is drawn as a panel inside a tab (Make, Library,
+  /// Plan): no app bar of its own, links stay in the tab, and a piece In
+  /// review shows "Waiting for: founder" with a button to Review in place of
+  /// the moves that approve.
+  final PanelHost? panel;
 
   @override
   ConsumerState<PieceScreen> createState() => _PieceScreenState();
@@ -58,6 +66,7 @@ class _PieceScreenState extends ConsumerState<PieceScreen> {
     setState(() => _busy = true);
     try {
       await op();
+      widget.panel?.onChanged?.call();
       if (mounted) showSnack(context, done);
     } on StudioGateFailed catch (e) {
       if (!mounted) return;
@@ -70,7 +79,7 @@ class _PieceScreenState extends ConsumerState<PieceScreen> {
     } on StudioNotFound {
       if (mounted) {
         showSnack(context, s.gone);
-        context.go('/pieces');
+        context.go(widget.panel?.closePath ?? '/pieces');
       }
     } on StudioNotPermitted catch (e) {
       // The actions were stale: show the message and reload.
@@ -90,7 +99,9 @@ class _PieceScreenState extends ConsumerState<PieceScreen> {
     bool has(List<String> words) => words.any(code.contains);
     if (version != null &&
         has(['version', 'review', 'approv', 'file', 'caption', 'verdict'])) {
-      return () => context.push('/versions/${version.id}');
+      return () => context.push(
+        widget.panel?.versionPath(version.id) ?? '/versions/${version.id}',
+      );
     }
     if (has(['shoot', 'shot'])) {
       final shot = piece.shots.isEmpty ? null : piece.shots.first;
@@ -222,6 +233,83 @@ class _PieceScreenState extends ConsumerState<PieceScreen> {
         piece != null &&
         (piece.actions.contains('edit') || piece.actions.contains('assign'));
 
+    final host = widget.panel;
+    final body = StudioAsyncView<StudioPiece>(
+      value: value,
+      onRetry: () => _notifier.refresh(),
+      isEmpty: (_) => false,
+      empty: StudioEmptyConfig(
+        purpose: copy.purpose,
+        firstStep: copy.firstStep,
+      ),
+      builder: (context, p) => RefreshIndicator(
+        onRefresh: _notifier.refresh,
+        child: ListView(
+          key: const ValueKey('piece-body'),
+          padding: const EdgeInsets.all(StudioSpacing.gutter),
+          children: [
+            _Header(piece: p, showUse: host != null),
+            if (host != null && p.stage == PieceStage.inReview)
+              WaitingForBanner(piece: p, host: host),
+            if (host == null && p.stage == PieceStage.inReview)
+              _ReviewStrip(piece: p),
+            PaidCyclePanelSection(
+              piece: p,
+              onChanged: host?.onChanged,
+              openPiece: (id) {
+                final base = host?.closePath ?? '/pieces';
+                if (base.startsWith('/library')) return '/library/piece/$id';
+                if (base.startsWith('/make')) return '/make/piece/$id';
+                if (base.startsWith('/plan')) return '/library/piece/$id';
+                return '/pieces/$id';
+              },
+            ),
+            _NextCard(
+              piece: p,
+              busy: _busy,
+              hideApproving: host != null,
+              onMove: (m) => _move(p, m),
+              onPark: () => _park(p),
+              onUnpark: _unpark,
+              onReject: () => _reject(p),
+              onUnreject: () => _unreject(p),
+            ),
+            _Labels(piece: p),
+            _ScriptBlock(piece: p),
+            if (host != null)
+              VersionPager(piece: p, host: host)
+            else
+              _Versions(piece: p),
+            _Shots(piece: p),
+            _Posts(piece: p),
+            _Results(piece: p),
+            _History(
+              piece: p,
+              full: _fullHistory,
+              onShowFull: () => setState(() => _fullHistory = true),
+            ),
+            const SizedBox(height: StudioSpacing.xxl),
+          ],
+        ),
+      ),
+    );
+    if (host != null) {
+      return Material(
+        color: Theme.of(context).scaffoldBackgroundColor,
+        child: Column(
+          children: [
+            PanelBar(
+              title: piece == null
+                  ? copy.title
+                  : pieceTitleText(context, piece.title, piece.titleAr),
+              closePath: host.closePath,
+              onEdit: canEdit ? () => _edit(piece) : null,
+            ),
+            Expanded(child: body),
+          ],
+        ),
+      );
+    }
     return ViewEditScaffold(
       title: piece == null
           ? copy.title
@@ -229,47 +317,7 @@ class _PieceScreenState extends ConsumerState<PieceScreen> {
       screen: StudioScreen.piece,
       parentRoute: '/pieces',
       onEdit: canEdit ? () => _edit(piece) : null,
-      body: StudioAsyncView<StudioPiece>(
-        value: value,
-        onRetry: () => _notifier.refresh(),
-        isEmpty: (_) => false,
-        empty: StudioEmptyConfig(
-          purpose: copy.purpose,
-          firstStep: copy.firstStep,
-        ),
-        builder: (context, p) => RefreshIndicator(
-          onRefresh: _notifier.refresh,
-          child: ListView(
-            key: const ValueKey('piece-body'),
-            padding: const EdgeInsets.all(StudioSpacing.gutter),
-            children: [
-              _Header(piece: p),
-              if (p.stage == PieceStage.inReview) _ReviewStrip(piece: p),
-              _NextCard(
-                piece: p,
-                busy: _busy,
-                onMove: (m) => _move(p, m),
-                onPark: () => _park(p),
-                onUnpark: _unpark,
-                onReject: () => _reject(p),
-                onUnreject: () => _unreject(p),
-              ),
-              _Labels(piece: p),
-              _ScriptBlock(piece: p),
-              _Versions(piece: p),
-              _Shots(piece: p),
-              _Posts(piece: p),
-              _Results(piece: p),
-              _History(
-                piece: p,
-                full: _fullHistory,
-                onShowFull: () => setState(() => _fullHistory = true),
-              ),
-              const SizedBox(height: StudioSpacing.xxl),
-            ],
-          ),
-        ),
-      ),
+      body: body,
     );
   }
 }
@@ -277,8 +325,9 @@ class _PieceScreenState extends ConsumerState<PieceScreen> {
 // ------------------------------------------------------------------ header
 
 class _Header extends StatelessWidget {
-  const _Header({required this.piece});
+  const _Header({required this.piece, this.showUse = false});
   final StudioPiece piece;
+  final bool showUse;
 
   @override
   Widget build(BuildContext context) {
@@ -317,6 +366,8 @@ class _Header extends StatelessWidget {
                         key: const ValueKey('piece-stage'),
                         child: stageChipFor(piece.stage),
                       ),
+                      if (showUse && piece.use != null)
+                        UseChip(use: piece.use!),
                       if (verdict != null) VerdictBadge(verdict: verdict),
                       Text(
                         piece.legacyId ?? piece.id,
@@ -559,7 +610,12 @@ class _NextCard extends StatelessWidget {
     required this.onUnpark,
     required this.onReject,
     required this.onUnreject,
+    this.hideApproving = false,
   });
+
+  /// In a panel: a piece In review shows no move that approves or sends it on
+  /// (Approve lives in Review only).
+  final bool hideApproving;
 
   final StudioPiece piece;
   final bool busy;
@@ -575,7 +631,20 @@ class _NextCard extends StatelessWidget {
     final ar = isArabic(context);
     final textTheme = Theme.of(context).textTheme;
     final canMove = piece.actions.contains('move');
-    final moves = canMove ? piece.nextMoves : const <Move>[];
+    final moves = !canMove
+        ? const <Move>[]
+        : [
+            for (final m in piece.nextMoves)
+              if (!(hideApproving &&
+                  piece.stage == PieceStage.inReview &&
+                  const {
+                    PieceStage.approved,
+                    PieceStage.scheduled,
+                    PieceStage.posted,
+                    PieceStage.read,
+                  }.contains(m.to)))
+                m,
+          ];
     final due = CairoTime.parse(piece.dueDate);
     final who = piece.assignee != null
         ? s.withPerson(piece.assignee!.fullName)

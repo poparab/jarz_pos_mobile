@@ -4,6 +4,7 @@ import 'package:jarz_pos/src/studio/data/fake/fake_studio_api.dart';
 import 'package:jarz_pos/src/studio/data/models/studio_enums.dart';
 import 'package:jarz_pos/src/studio/data/models/studio_models.dart';
 import 'package:jarz_pos/src/studio/features/calendar/presentation/calendar_extras.dart';
+import 'package:jarz_pos/src/studio/features/calendar/state/cairo_time.dart';
 import 'package:jarz_pos/src/studio/features/inbox/state/inbox_state.dart';
 import 'package:jarz_pos/src/studio/features/references/presentation/competitors_screens.dart';
 import 'package:jarz_pos/src/studio/features/references/presentation/reference_screen.dart';
@@ -340,7 +341,7 @@ void main() {
               // Inside the window the calendar asks for (the fake now cuts
               // the answer to it, as the server does).
               'slot_time':
-                  '${DateTime.now().toIso8601String().substring(0, 10)}T20:00:00+02:00',
+                  '${CairoTime.date(CairoTime.now())}T20:00:00+02:00',
             },
           ],
         },

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jarz_pos/src/studio/core/config/studio_config.dart';
+import 'package:jarz_pos/src/studio/core/frame/studio_frame.dart';
 import 'package:jarz_pos/src/studio/core/l10n/studio_locale.dart';
 import 'package:jarz_pos/src/studio/core/network/studio_api.dart';
 import 'package:jarz_pos/src/studio/data/fake/fake_studio_api.dart';
@@ -34,6 +35,10 @@ Future<ProviderContainer> pumpStudio(
   /// A fixed "today" for the calendar, which opens on the week holding it.
   /// The fixtures carry fixed dates, so a test that reads them pins this.
   DateTime? today,
+
+  /// The 1.14 fixtures list `studio_restructure` for the founder; the older
+  /// suites test the old app, so the frame is off unless a test asks.
+  bool? frame = false,
 }) async {
   await tester.pumpWidget(
     ProviderScope(
@@ -49,6 +54,7 @@ Future<ProviderContainer> pumpStudio(
         if (today != null) calendarTodayProvider.overrideWithValue(today),
         studioFakeRoleProvider.overrideWithValue(role),
         studioLocaleProvider.overrideWith((ref) => Locale(locale)),
+        studioFrameOverrideProvider.overrideWithValue(frame),
       ],
       child: const StudioApp(),
     ),

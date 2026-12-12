@@ -12,6 +12,7 @@ import '../../../data/models/studio_enums.dart';
 import '../../../data/models/studio_models.dart';
 import '../../inbox/presentation/inbox_strings.dart';
 import '../../inbox/presentation/ui_helpers.dart';
+import '../../pieces/pieces_strings.dart';
 import '../data/ideas_repository.dart';
 import 'idea_forms.dart';
 import 'ideas_strings.dart';
@@ -21,9 +22,12 @@ import '../../../shared/studio_toast.dart';
 /// One idea: hook, format, who it is for, source. Keep, Drop and Edit appear
 /// only when the server lists them in `actions`.
 class IdeaCard extends ConsumerStatefulWidget {
-  const IdeaCard({super.key, required this.idea});
+  const IdeaCard({super.key, required this.idea, this.askUse = false});
 
   final StudioIdea idea;
+
+  /// Review: Keep asks which use the new piece has (mandatory from creation).
+  final bool askUse;
 
   @override
   ConsumerState<IdeaCard> createState() => _IdeaCardState();
@@ -36,22 +40,51 @@ class _IdeaCardState extends ConsumerState<IdeaCard> {
 
   Future<void> _keep() async {
     final t = IdeasStrings.of(context);
+    PieceUse? use;
     final ok = await showDialog<bool>(
       context: context,
-      builder: (c) => AlertDialog(
-        title: Text(t.keepTitle),
-        content: Text(t.keepBody),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(c, false),
-            child: Text(InboxStrings.of(c).cancel),
+      builder: (c) => StatefulBuilder(
+        builder: (c, setD) => AlertDialog(
+          title: Text(t.keepTitle),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(t.keepBody),
+              if (widget.askUse) ...[
+                const SizedBox(height: StudioSpacing.md),
+                Text(t.useQuestion),
+                const SizedBox(height: StudioSpacing.xs),
+                Wrap(
+                  spacing: StudioSpacing.sm,
+                  children: [
+                    for (final u in PieceUse.values)
+                      if (u != PieceUse.unknown)
+                        ChoiceChip(
+                          key: ValueKey('keep-use-${u.name}'),
+                          label: Text(PiecesStrings.of(c).use(u)),
+                          selected: use == u,
+                          onSelected: (_) => setD(() => use = u),
+                        ),
+                  ],
+                ),
+              ],
+            ],
           ),
-          FilledButton(
-            key: const ValueKey('keep-confirm'),
-            onPressed: () => Navigator.pop(c, true),
-            child: Text(t.keep),
-          ),
-        ],
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(c, false),
+              child: Text(InboxStrings.of(c).cancel),
+            ),
+            FilledButton(
+              key: const ValueKey('keep-confirm'),
+              onPressed: widget.askUse && use == null
+                  ? null
+                  : () => Navigator.pop(c, true),
+              child: Text(t.keep),
+            ),
+          ],
+        ),
       ),
     );
     if (ok != true || !mounted) return;
@@ -60,7 +93,7 @@ class _IdeaCardState extends ConsumerState<IdeaCard> {
     try {
       final piece = await ref
           .read(ideasProvider.notifier)
-          .keep(widget.idea.id, requestId: _keepRid);
+          .keep(widget.idea.id, use: use?.wire, requestId: _keepRid);
       _keepRid = const Uuid().v4();
       showStudioToast(
         t.ideaKept,

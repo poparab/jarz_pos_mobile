@@ -13,6 +13,7 @@ import '../../../shared/studio_tr.dart';
 import '../../../shared/view_edit_scaffold.dart';
 import '../../shell/more_common.dart';
 import '../../shell/more_strings.dart';
+import '../../paid_cycle/presentation/link_health_line.dart';
 import '../paid_strings.dart';
 import '../state/paid_results_state.dart';
 
@@ -79,6 +80,7 @@ class PaidResultsScreen extends ConsumerWidget {
               key: const ValueKey('paid-results'),
               padding: const EdgeInsets.only(bottom: StudioSpacing.xxl),
               children: [
+                const LinkHealthLine(),
                 const _OpenPaidPieces(),
                 const _PeriodSwitch(),
                 _Totals(r: r),

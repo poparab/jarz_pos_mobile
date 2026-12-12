@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'shared/media/studio_pager.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -66,6 +67,7 @@ class _StudioAppState extends ConsumerState<StudioApp> {
         GlobalCupertinoLocalizations.delegate,
       ],
       routerConfig: router,
+      scrollBehavior: const StudioScrollBehavior(),
       scaffoldMessengerKey: studioMessengerKey,
       // The upload tray sits under every screen, so a running upload stays in
       // sight while the person moves around. It draws nothing when idle.

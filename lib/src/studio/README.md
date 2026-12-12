@@ -162,7 +162,7 @@ children. The contract's `/references`, `/paid`, `/results`, `/reports`, `/setti
 action name on a button, a Today block title and its empty line, a metric and its unit, and every enum that is shown to a
 person (stage, post status, decision status, idea status, task kind, media kind, signal level, read window...). A screen
 never prints a raw key or a wire value. `test/studio/labels_test.dart` walks every generated enum and fails for one that is
-neither worded nor listed as not shown. New terms are added to `core/l10n/GLOSSARY.md` first.
+neither worded nor listed as not shown. New terms are added to the glossary first: `docs/studio/GLOSSARY.md` (repo root; kept out of `lib/` so a doc edit never blocks a Shorebird patch).
 
 ## Localisation
 

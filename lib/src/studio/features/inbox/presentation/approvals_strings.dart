@@ -46,7 +46,10 @@ class ApprovalsStrings {
     ApprovalDay.tomorrow => groupTomorrow,
     ApprovalDay.later => dayText,
     ApprovalDay.noTime => groupNoTime,
+    ApprovalDay.forAds => g.label ?? groupForAds,
   };
+
+  String get groupForAds => _t('For ads (no date)', 'للإعلانات (من غير تاريخ)');
 
   // Card.
   String get noSlot => _t('No time set yet', 'لسه من غير معاد');

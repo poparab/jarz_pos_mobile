@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jarz_pos/src/studio/core/config/studio_config.dart';
+import 'package:jarz_pos/src/studio/core/frame/studio_frame.dart';
 import 'package:jarz_pos/src/studio/core/network/studio_api.dart';
 import 'package:jarz_pos/src/studio/core/push/studio_push_router.dart';
 import 'package:jarz_pos/src/studio/core/router/studio_router.dart';
@@ -227,6 +228,7 @@ void main() {
         ProviderScope(
           overrides: [
             studioFakeProvider.overrideWithValue(true),
+            studioFrameOverrideProvider.overrideWithValue(false),
             studioApiProvider.overrideWithValue(api),
             studioKvStoreProvider.overrideWithValue(MemoryKvStore()),
             studioFakeRoleProvider.overrideWithValue('founder'),

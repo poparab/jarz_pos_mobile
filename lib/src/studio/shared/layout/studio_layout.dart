@@ -91,6 +91,18 @@ class StudioPage extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, box) {
         if (box.maxWidth <= maxWidth) return child;
+        // Inside a scroll view (unbounded height) the empty margins would
+        // grow without limit and swallow the page: centre the content
+        // instead; the scroll view around it takes the wheel anyway.
+        if (!box.hasBoundedHeight) {
+          return Align(
+            alignment: Alignment.topCenter,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: maxWidth),
+              child: child,
+            ),
+          );
+        }
         final margin = (box.maxWidth - maxWidth) / 2;
         // The side margins pass a mouse wheel on to the content, so the page
         // scrolls with the pointer anywhere over it.

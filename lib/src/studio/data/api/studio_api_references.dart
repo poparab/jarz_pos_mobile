@@ -259,4 +259,25 @@ mixin StudioApiReferences on StudioApiCore {
     );
     return StudioReference.fromJson(Map<String, dynamic>.from(d as Map));
   }
+
+  /// `references.remake` (POST).
+  Future<StudioPiece> referencesRemake({
+    required String referenceId,
+    required String whyItWon,
+    String? brief,
+    String? use,
+    String? requestId,
+  }) async {
+    final d = await call(
+      'jarz_social.api.studio.references.remake',
+      params: {
+        'reference_id': referenceId,
+        'why_it_won': whyItWon,
+        if (brief != null) 'brief': brief,
+        if (use != null) 'use': use,
+        'request_id': requestId ?? newRequestId(),
+      },
+    );
+    return StudioPiece.fromJson(Map<String, dynamic>.from(d as Map));
+  }
 }

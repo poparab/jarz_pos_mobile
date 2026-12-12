@@ -126,4 +126,24 @@ mixin StudioApiResults on StudioApiCore {
     final d = await call('jarz_social.api.studio.results.ratings', get: true);
     return RatingsRollup.fromJson(Map<String, dynamic>.from(d as Map));
   }
+
+  /// `results.link_health` (GET).
+  Future<LinkHealth> resultsLinkHealth({int? days}) async {
+    final d = await call(
+      'jarz_social.api.studio.results.link_health',
+      params: {if (days != null) 'days': days},
+      get: true,
+    );
+    return LinkHealth.fromJson(Map<String, dynamic>.from(d as Map));
+  }
+
+  /// `results.winning` (GET).
+  Future<Winning> resultsWinning({int? days, String? by}) async {
+    final d = await call(
+      'jarz_social.api.studio.results.winning',
+      params: {if (days != null) 'days': days, if (by != null) 'by': by},
+      get: true,
+    );
+    return Winning.fromJson(Map<String, dynamic>.from(d as Map));
+  }
 }

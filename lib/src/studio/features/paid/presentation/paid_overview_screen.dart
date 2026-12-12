@@ -15,6 +15,7 @@ import '../../shell/more_strings.dart';
 import '../data/paid_repository.dart';
 import '../paid_strings.dart';
 import '../../session/state/studio_session_notifier.dart';
+import '../../paid_cycle/presentation/link_health_line.dart';
 import 'paid_common.dart';
 import 'paid_results_screen.dart';
 
@@ -92,6 +93,7 @@ class _OverviewBody extends StatelessWidget {
       key: const ValueKey('paid-overview'),
       padding: const EdgeInsets.only(bottom: StudioSpacing.xxl),
       children: [
+        const LinkHealthLine(),
         Padding(
           padding: const EdgeInsets.fromLTRB(
             StudioSpacing.gutter,

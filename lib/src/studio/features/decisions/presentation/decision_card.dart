@@ -36,9 +36,14 @@ class DecisionCard extends ConsumerStatefulWidget {
     super.key,
     required this.decision,
     required this.onAnswer,
+    this.showContext = true,
   });
 
   final StudioDecision decision;
+
+  /// False when the context text and the report link are shown elsewhere
+  /// (the Review workspace shows them in its middle column).
+  final bool showContext;
   final AnswerDecision onAnswer;
 
   @override
@@ -183,11 +188,13 @@ class _DecisionCardState extends ConsumerState<DecisionCard> {
               ].join(' · '),
               style: theme.textTheme.bodySmall,
             ),
-            if (d.context != null && d.context!.isNotEmpty) ...[
+            if (widget.showContext &&
+                d.context != null &&
+                d.context!.isNotEmpty) ...[
               const SizedBox(height: StudioSpacing.md),
               Text(d.context!, style: theme.textTheme.bodyMedium),
             ],
-            if (d.report != null) ...[
+            if (widget.showContext && d.report != null) ...[
               const SizedBox(height: StudioSpacing.sm),
               TextButton.icon(
                 key: const ValueKey('decision-report'),

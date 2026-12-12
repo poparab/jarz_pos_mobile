@@ -8,6 +8,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jarz_pos/src/studio/core/config/studio_config.dart';
+import 'package:jarz_pos/src/studio/core/frame/studio_frame.dart';
 import 'package:jarz_pos/src/studio/core/l10n/studio_strings.dart';
 import 'package:jarz_pos/src/studio/core/network/studio_api.dart';
 import 'package:jarz_pos/src/studio/core/router/studio_router.dart';
@@ -49,6 +50,7 @@ Future<void> _mount(WidgetTester tester, FakeStudioApi api, Widget home) async {
     ProviderScope(
       overrides: [
         studioFakeProvider.overrideWithValue(true),
+        studioFrameOverrideProvider.overrideWithValue(false),
         studioApiProvider.overrideWithValue(api),
         studioKvStoreProvider.overrideWithValue(MemoryKvStore()),
         studioFakeRoleProvider.overrideWithValue(api.role),
@@ -253,6 +255,7 @@ void main() {
           ProviderScope(
             overrides: [
               studioFakeProvider.overrideWithValue(true),
+              studioFrameOverrideProvider.overrideWithValue(false),
               studioApiProvider.overrideWithValue(api),
               studioFakeRoleProvider.overrideWithValue('founder'),
               studioLinkOpenerProvider.overrideWithValue((uri) async {

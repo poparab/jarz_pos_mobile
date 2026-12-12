@@ -39,7 +39,16 @@ enum TodayBlock {
 }
 
 /// One entry of the More list.
-enum MoreItem { shoots, assets, references, paid, results, reports, settings }
+enum MoreItem {
+  shoots,
+  assets,
+  references,
+  paid,
+  results,
+  reports,
+  settings,
+  jobs,
+}
 
 /// Today's block order per role. A block a role never acts on is left out.
 const Map<StudioRole, List<TodayBlock>> todayOrder = {
@@ -86,6 +95,7 @@ const Map<StudioRole, List<MoreItem>> moreOrder = {
     MoreItem.results,
     MoreItem.reports,
     MoreItem.settings,
+    MoreItem.jobs,
   ],
   StudioRole.lead: [
     MoreItem.shoots,
@@ -95,6 +105,7 @@ const Map<StudioRole, List<MoreItem>> moreOrder = {
     MoreItem.references,
     MoreItem.paid,
     MoreItem.settings,
+    MoreItem.jobs,
   ],
   StudioRole.creator: [
     MoreItem.shoots,

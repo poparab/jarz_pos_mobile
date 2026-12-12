@@ -1,5 +1,8 @@
 import '../../../shared/person_name.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../core/frame/studio_frame.dart';
+import '../../../shared/layout/studio_layout.dart';
 import '../../../shared/person_text.dart';
 import 'package:go_router/go_router.dart';
 
@@ -28,7 +31,7 @@ IconData channelIcon(PostChannel? c) => switch (c) {
 
 /// One post in a day: channel icon, time, thumbnail, title, status and what it
 /// waits on. Tapping opens the post.
-class PostTile extends StatelessWidget {
+class PostTile extends ConsumerWidget {
   const PostTile({
     super.key,
     required this.post,
@@ -49,7 +52,8 @@ class PostTile extends StatelessWidget {
   final bool dense;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final frame = ref.watch(studioFrameOnProvider);
     final s = PiecesStrings.of(context);
     final textTheme = Theme.of(context).textTheme;
     final when = CairoTime.parse(post.slotTime);
@@ -74,7 +78,16 @@ class PostTile extends StatelessWidget {
       child: InkWell(
         key: ValueKey('post-tile-${post.id}'),
         borderRadius: BorderRadius.circular(StudioRadii.md),
-        onTap: () => context.push('/calendar/post/${post.id}'),
+        onTap: () {
+          if (!frame) {
+            context.push('/calendar/post/${post.id}');
+          } else if (context.isWideScreen) {
+            // The post opens as the panel beside the week.
+            context.go('/plan/post/${post.id}');
+          } else {
+            context.push('/plan/post/${post.id}');
+          }
+        },
         child: Padding(
           padding: EdgeInsets.all(dense ? StudioSpacing.sm : StudioSpacing.md),
           child: _layout(
@@ -164,6 +177,7 @@ class PostTile extends StatelessWidget {
                     child: PostStateActions(
                       postId: post.id,
                       state: post.postState!,
+                      versionId: post.versionId,
                     ),
                   ),
                 if (!dense && post.waitsOn != null && post.waitsOn!.isNotEmpty)

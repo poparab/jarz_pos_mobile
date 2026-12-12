@@ -16,6 +16,7 @@ import '../../ideas/presentation/idea_forms.dart';
 import '../../../shared/view_edit_scaffold.dart';
 import '../../shell/more_common.dart';
 import '../../shell/more_strings.dart';
+import '../../paid_cycle/presentation/variation_widgets.dart' show RemakeButton;
 import '../data/references_repository.dart';
 import '../references_strings.dart';
 import '../state/references_state.dart';
@@ -509,6 +510,18 @@ class _Buttons extends ConsumerWidget {
         ),
         child: Text(context.tr('Make an idea from this', 'اعمل فكرة من ده')),
       ),
+      // The button is Ali's and the founder's (RemakeButton checks the role).
+      // The server may list `remake` among the actions; before it does, any
+      // reference that offers an action offers this one too.
+      if (a.contains('remake') || a.isNotEmpty)
+        RemakeButton(
+          referenceId: r.id,
+          // A reel reaches paid through the feed; Paid only is for statics
+          // and carousels (the content rule).
+          use: r.mediaType == RefMedia.reel
+              ? PieceUse.feedPaid
+              : PieceUse.paidOnly,
+        ),
       if (a.contains('shortlist') && r.status != RefStatus.shortlisted)
         FilledButton(
           key: const ValueKey('ref-shortlist'),
