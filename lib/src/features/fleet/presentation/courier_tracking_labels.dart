@@ -110,6 +110,36 @@ class CourierTrackingLabels {
   String outFor(Duration d) =>
       _t('Out ${duration(d)}', 'خرج منذ ${duration(d)}');
   String arrivedAt(DateTime t) => _t('Arrived ${clock(t)}', 'وصل ${clock(t)}');
+  // Route optimisation + arrival times (courier-route-eta).
+  /// "ETA 7:18 PM · 13 min"; the minutes part is dropped when unknown.
+  String eta(DateTime? at, int? minutes) {
+    final parts = <String>[
+      if (at != null) clock(at),
+      if (minutes != null) _t('$minutes min', '$minutes د'),
+    ];
+    return _t('ETA ${parts.join(' · ')}', 'الوصول ${parts.join(' · ')}');
+  }
+
+  /// "Late 10 min"; sub-minute lateness still reads as 1 min.
+  String lateBy(int seconds) {
+    final m = (seconds / 60).ceil().clamp(1, 100000);
+    return _t('Late $m min', 'متأخر $m د');
+  }
+
+  /// "Route 42m · done ≈ 7:47 PM (approx.)".
+  String routeSummary(
+    Duration? total,
+    DateTime? finish, {
+    bool approximate = false,
+  }) {
+    final parts = <String>[
+      if (total != null) duration(total),
+      if (finish != null) _t('done ${clock(finish)}', 'ينتهي ${clock(finish)}'),
+    ];
+    final line = '${_t('Route', 'المسار')} ${parts.join(' · ')}';
+    return approximate ? '$line ${_t('(approx.)', '(تقريبي)')}' : line;
+  }
+
   String get onTheWay => _t('On the way', 'في الطريق');
   String get noAddress => _t('No address', 'بدون عنوان');
   String get replayDay => _t('Replay day', 'إعادة عرض اليوم');

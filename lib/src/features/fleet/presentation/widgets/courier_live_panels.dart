@@ -319,6 +319,8 @@ class CourierDetailPanel extends StatelessWidget {
     final age = courier.ageAt(now);
     final freshness = courier.freshnessAt(now);
     final today = courier.today;
+    final orders = courier.ordersInRouteOrder;
+    final summary = courier.routeSummary;
 
     return ListView(
       controller: scrollController,
@@ -414,6 +416,29 @@ class CourierDetailPanel extends StatelessWidget {
             ],
           ),
         ],
+        if (summary != null) ...[
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              const Icon(Icons.alt_route, size: 16, color: PosBrand.plum),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  labels.routeSummary(
+                    summary.totalDuration,
+                    summary.finishAt,
+                    approximate: summary.isApproximate,
+                  ),
+                  key: const ValueKey('courier-route-summary'),
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    color: PosBrand.plum,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
         const SizedBox(height: 12),
         Text(
           '${labels.ordersInHand} (${courier.orders.length})',
@@ -430,14 +455,12 @@ class CourierDetailPanel extends StatelessWidget {
               color: theme.colorScheme.outline,
             ),
           ),
-        for (var i = 0; i < courier.orders.length; i++)
+        for (var i = 0; i < orders.length; i++)
           _OrderInHandTile(
-            number: i + 1,
-            order: courier.orders[i],
+            number: orders[i].routePosition ?? i + 1,
+            order: orders[i],
             now: now,
-            onTap: onOrderTap == null
-                ? null
-                : () => onOrderTap!(courier.orders[i]),
+            onTap: onOrderTap == null ? null : () => onOrderTap!(orders[i]),
           ),
         const SizedBox(height: 12),
         _RouteStatusLine(route: route),
@@ -600,6 +623,18 @@ class _OrderInHandTile extends StatelessWidget {
                           label: labels.outFor(now.difference(out)),
                           color: PosBrand.plum,
                           icon: Icons.schedule,
+                        ),
+                      if (arrived == null && order.hasEta)
+                        TrackingPill(
+                          key: ValueKey('order-eta-${order.invoice}'),
+                          label: order.isLate
+                              ? '${labels.eta(order.eta, order.etaMinutes)}'
+                                    ' · ${labels.lateBy(order.lateBySeconds)}'
+                              : labels.eta(order.eta, order.etaMinutes),
+                          color: order.isLate ? kTrackingBad : kTrackingGood,
+                          icon: order.isLate
+                              ? Icons.warning_amber_rounded
+                              : Icons.flag_outlined,
                         ),
                       arrived != null
                           ? TrackingPill(

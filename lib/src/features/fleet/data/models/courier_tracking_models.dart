@@ -41,6 +41,10 @@ class CourierOrderInHand {
     this.outSince,
     this.arrivedAt,
     this.legStartedAt,
+    this.routePosition,
+    this.eta,
+    this.etaMinutes,
+    this.lateBySeconds = 0,
   });
 
   final String invoice;
@@ -53,7 +57,20 @@ class CourierOrderInHand {
   final DateTime? arrivedAt;
   final DateTime? legStartedAt;
 
+  /// 1-based place in the courier's optimised round; null when the order is
+  /// unroutable or the server predates route optimisation.
+  final int? routePosition;
+
+  /// Predicted arrival; null when the courier's position is unknown.
+  final DateTime? eta;
+  final int? etaMinutes;
+
+  /// Seconds the [eta] runs past the order's delivery slot; 0 when on time.
+  final int lateBySeconds;
+
   bool get hasArrived => arrivedAt != null;
+  bool get isLate => lateBySeconds > 0;
+  bool get hasEta => eta != null || etaMinutes != null;
 
   factory CourierOrderInHand.fromJson(Map<String, dynamic> json) {
     return CourierOrderInHand(
@@ -68,7 +85,55 @@ class CourierOrderInHand {
       outSince: parseTime(json['out_since'] ?? json['out_at']),
       arrivedAt: parseTime(json['arrived_at']),
       legStartedAt: parseTime(json['leg_started_at']),
+      routePosition: _positiveOrNull(parseInt(json['route_position'])),
+      eta: parseTime(json['eta']),
+      etaMinutes: parseInt(json['eta_minutes']),
+      lateBySeconds: _parseSeconds(json['late_by_s']) ?? 0,
     );
+  }
+}
+
+int? _positiveOrNull(int? v) => (v == null || v < 1) ? null : v;
+
+int? _parseSeconds(dynamic value) {
+  final d = parseDouble(value);
+  return d?.round();
+}
+
+/// The courier's whole-round summary from the route optimiser.
+class CourierRouteSummary {
+  const CourierRouteSummary({
+    this.totalDuration,
+    this.finishAt,
+    this.engine = '',
+    this.saving,
+  });
+
+  /// Driving plus handover time, from the courier's position to the last stop.
+  final Duration? totalDuration;
+  final DateTime? finishAt;
+  final String engine;
+
+  /// How much shorter than the old order of the list; null/zero when none.
+  final Duration? saving;
+
+  /// True when the server fell back to straight-line distances.
+  bool get isApproximate => engine == 'haversine';
+
+  bool get isEmpty => totalDuration == null && finishAt == null;
+
+  static CourierRouteSummary? tryParse(dynamic raw) {
+    if (raw is! Map) return null;
+    final json = Map<String, dynamic>.from(raw);
+    final total = _parseSeconds(json['total_duration_s']);
+    final saving = _parseSeconds(json['saving_s']);
+    final summary = CourierRouteSummary(
+      totalDuration: total == null ? null : Duration(seconds: total),
+      finishAt: parseTime(json['finish_at']),
+      engine: firstNonEmpty(json, const ['engine']),
+      saving: saving == null ? null : Duration(seconds: saving),
+    );
+    return summary.isEmpty ? null : summary;
   }
 }
 

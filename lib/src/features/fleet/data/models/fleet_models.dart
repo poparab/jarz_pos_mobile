@@ -70,6 +70,7 @@ class CourierPosition {
     this.onDuty,
     this.orders = const [],
     this.today,
+    this.routeSummary,
   });
 
   /// Stable identity used to keep the detail sheet pinned to the same courier
@@ -120,6 +121,27 @@ class CourierPosition {
 
   /// Today's delivered / failed / distance; null on an older server.
   final CourierTodayStats? today;
+
+  /// Optimised-round summary; null when the server has none.
+  final CourierRouteSummary? routeSummary;
+
+  /// [orders] in route order when the server numbered them (unnumbered rows
+  /// keep their payload order, after the numbered ones).
+  List<CourierOrderInHand> get ordersInRouteOrder {
+    if (!orders.any((o) => o.routePosition != null)) return orders;
+    final indexed = [for (var i = 0; i < orders.length; i++) (i, orders[i])];
+    indexed.sort((a, b) {
+      final pa = a.$2.routePosition, pb = b.$2.routePosition;
+      if (pa != null && pb != null) {
+        final c = pa.compareTo(pb);
+        return c != 0 ? c : a.$1.compareTo(b.$1);
+      }
+      if (pa != null) return -1;
+      if (pb != null) return 1;
+      return a.$1.compareTo(b.$1);
+    });
+    return [for (final e in indexed) e.$2];
+  }
 
   /// Whether this courier can be drawn on the map at all.
   bool get hasFix => point != null;
@@ -227,6 +249,7 @@ class CourierPosition {
       today: rawToday is Map
           ? CourierTodayStats.fromJson(Map<String, dynamic>.from(rawToday))
           : null,
+      routeSummary: CourierRouteSummary.tryParse(json['route_summary']),
     );
   }
 }
