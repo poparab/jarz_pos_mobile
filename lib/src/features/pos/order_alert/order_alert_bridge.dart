@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:firebase_core/firebase_core.dart' show Firebase;
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart'
     show TargetPlatform, defaultTargetPlatform, kIsWeb, visibleForTesting;
@@ -146,6 +147,44 @@ class OrderAlertBridge {
   bool get _shouldSuppressFcmNativeEffects =>
       !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
 
+  bool get _isIos => !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
+
+  /// iOS build shipped without GoogleService-Info.plist (or Firebase failed to
+  /// start): there is no FCM, so the app runs on websocket + polling alone.
+  bool get _iosWithoutFirebase => _isIos && Firebase.apps.isEmpty;
+
+  /// iOS only: ask for alert/badge/sound permission and let a push that
+  /// arrives while the app is open still show a banner and play its sound.
+  Future<void> _requestIosPushPermission() async {
+    final messaging = FirebaseMessaging.instance;
+    final settings = await messaging.requestPermission(
+      alert: true,
+      badge: true,
+      sound: true,
+    );
+    _logger.info('iOS push permission: ${settings.authorizationStatus}');
+    await messaging.setForegroundNotificationPresentationOptions(
+      alert: true,
+      badge: true,
+      sound: true,
+    );
+  }
+
+  /// iOS only: the FCM token needs the APNs token first, which can lag a few
+  /// seconds behind launch. A null result is fine: onTokenRefresh delivers it.
+  Future<String?> _getIosFcmToken() async {
+    try {
+      final messaging = FirebaseMessaging.instance;
+      for (var i = 0; i < 10 && await messaging.getAPNSToken() == null; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 500));
+      }
+      return await messaging.getToken();
+    } catch (error, stackTrace) {
+      _logger.error('iOS FCM token unavailable yet', error, stackTrace);
+      return null;
+    }
+  }
+
   Future<void> _initialise() async {
     if (_hasInit) return;
     _hasInit = true;
@@ -186,7 +225,12 @@ class OrderAlertBridge {
     }, fireImmediately: true);
 
     // Foreground message handling (skip on web - no Firebase configured)
-    if (!kIsWeb) {
+    if (_iosWithoutFirebase) {
+      _logger.warning(
+        'iOS: Firebase is not initialised (missing GoogleService-Info.plist?) '
+        '- push disabled, websocket alerts still work',
+      );
+    } else if (!kIsWeb) {
       _logger.info("📱 Setting up FCM listeners...");
       _onMessageSub = FirebaseMessaging.onMessage.listen(_handleRemoteMessage);
       _onOpenedSub = FirebaseMessaging.onMessageOpenedApp.listen((message) {
@@ -213,8 +257,16 @@ class OrderAlertBridge {
         unawaited(_registerToken(token));
       });
 
-      // Request runtime permission (Android 13+)
-      await FirebaseMessaging.instance.requestPermission();
+      // Request runtime permission (Android 13+ / iOS)
+      if (_isIos) {
+        try {
+          await _requestIosPushPermission();
+        } catch (error, stackTrace) {
+          _logger.error('iOS push permission request failed', error, stackTrace);
+        }
+      } else {
+        await FirebaseMessaging.instance.requestPermission();
+      }
     } else {
       _logger.info(
         "🌐 Running on web - websocket alerts enabled, background web push is config-gated",
@@ -286,8 +338,12 @@ class OrderAlertBridge {
 
   Future<void> _onAuthenticated() async {
     _logger.info("🔐 User authenticated - registering device and syncing alerts");
-    if (!kIsWeb) {
-      final token = await FirebaseMessaging.instance.getToken();
+    if (_iosWithoutFirebase) {
+      _logger.warning('iOS without Firebase: skipping push token registration');
+    } else if (!kIsWeb) {
+      final token = _isIos
+          ? await _getIosFcmToken()
+          : await FirebaseMessaging.instance.getToken();
       if (token == null || token.isEmpty) {
         _logger.warning('FCM token not ready during auth setup; waiting for token refresh callback');
       }

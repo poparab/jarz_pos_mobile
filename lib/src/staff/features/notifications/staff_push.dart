@@ -20,7 +20,7 @@ String? sanitizePushRoute(Object? raw) {
   return r;
 }
 
-/// Starts FCM for the Staff app (Android only, v1: no web push). Registers the
+/// Starts FCM for the Staff app (Android and iOS; no web push). Registers the
 /// token with `app: "staff"` and turns a tap on a push into a route.
 class StaffPushService {
   StaffPushService(this._ref);
@@ -29,7 +29,15 @@ class StaffPushService {
   StreamSubscription<RemoteMessage>? _openedSub;
   bool _started = false;
 
-  bool get supported => !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+  bool get supported =>
+      !kIsWeb &&
+      (defaultTargetPlatform == TargetPlatform.android ||
+          defaultTargetPlatform == TargetPlatform.iOS);
+
+  bool get _isIos => !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
+
+  /// Platform marker sent with the token so the server picks the right channel.
+  String get platformName => _isIos ? 'ios' : 'android';
 
   Future<void> start() async {
     if (_started || !supported) return;
@@ -37,7 +45,21 @@ class StaffPushService {
     try {
       if (Firebase.apps.isEmpty) await Firebase.initializeApp();
       final fm = FirebaseMessaging.instance;
-      await fm.requestPermission();
+      if (_isIos) {
+        await fm.requestPermission(alert: true, badge: true, sound: true);
+        await fm.setForegroundNotificationPresentationOptions(
+          alert: true,
+          badge: true,
+          sound: true,
+        );
+        // The FCM token needs the APNs token, which can lag behind launch;
+        // onTokenRefresh below delivers it if it is not there yet.
+        for (var i = 0; i < 10 && await fm.getAPNSToken() == null; i++) {
+          await Future<void>.delayed(const Duration(milliseconds: 500));
+        }
+      } else {
+        await fm.requestPermission();
+      }
       final token = await fm.getToken();
       if (token != null && token.isNotEmpty) await _register(token);
       _refreshSub = fm.onTokenRefresh.listen(_register);
@@ -61,7 +83,7 @@ class StaffPushService {
         'jarz_pos.api.notifications.register_mobile_device',
         {
           'token': token,
-          'platform': 'android',
+          'platform': platformName,
           'app': 'staff',
           'app_version': await staffVersionLabel(),
         },

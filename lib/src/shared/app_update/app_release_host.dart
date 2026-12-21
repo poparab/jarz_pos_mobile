@@ -349,6 +349,8 @@ class AppUpdateRequiredPage extends StatefulWidget {
 
 class _AppUpdateRequiredPageState extends State<AppUpdateRequiredPage> {
   bool _rechecking = false;
+
+  bool get _isIos => !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
   int? _current;
 
   @override
@@ -408,9 +410,13 @@ class _AppUpdateRequiredPageState extends State<AppUpdateRequiredPage> {
                       Text(
                         req.message.isNotEmpty
                             ? req.message
-                            : (ar
-                                  ? 'هذا الإصدار من التطبيق لم يعد مدعومًا. حمّل آخر إصدار للمتابعة.'
-                                  : 'This version of the app is no longer supported. Download the latest version to continue.'),
+                            : (_isIos
+                                  ? (ar
+                                        ? 'هذا الإصدار من التطبيق لم يعد مدعومًا. حدّث التطبيق من App Store للمتابعة.'
+                                        : 'This version of the app is no longer supported. Update it from the App Store to continue.')
+                                  : (ar
+                                        ? 'هذا الإصدار من التطبيق لم يعد مدعومًا. حمّل آخر إصدار للمتابعة.'
+                                        : 'This version of the app is no longer supported. Download the latest version to continue.')),
                         textAlign: TextAlign.center,
                         style: theme.textTheme.bodyMedium,
                       ),
@@ -439,7 +445,13 @@ class _AppUpdateRequiredPageState extends State<AppUpdateRequiredPage> {
                         key: const Key('app-update-download'),
                         onPressed: widget.onDownload,
                         icon: const Icon(Icons.download),
-                        label: Text(ar ? 'تحميل التحديث' : 'Download update'),
+                        label: Text(
+                          _isIos
+                              ? (ar
+                                    ? 'التحديث من App Store'
+                                    : 'Update from the App Store')
+                              : (ar ? 'تحميل التحديث' : 'Download update'),
+                        ),
                       ),
                       const SizedBox(height: 12),
                       OutlinedButton(

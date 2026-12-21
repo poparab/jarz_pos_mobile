@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, defaultTargetPlatform, kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -71,6 +73,8 @@ class _ForcedUpdateScreen extends ConsumerStatefulWidget {
 
 class _ForcedUpdateScreenState extends ConsumerState<_ForcedUpdateScreen> {
   bool _rechecking = false;
+
+  bool get _isIos => !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
 
   Future<void> _openDownload() async {
     final url = widget.requirement.downloadUrl;
@@ -146,7 +150,9 @@ class _ForcedUpdateScreenState extends ConsumerState<_ForcedUpdateScreen> {
                       // generic text so an admin can say what actually broke.
                       requirement.message.isNotEmpty
                           ? requirement.message
-                          : l10n.appUpdateRequiredBody,
+                          : (_isIos
+                                ? l10n.appUpdateRequiredBodyIos
+                                : l10n.appUpdateRequiredBody),
                       textAlign: TextAlign.center,
                       style: theme.textTheme.bodyMedium,
                     ),
@@ -155,8 +161,12 @@ class _ForcedUpdateScreenState extends ConsumerState<_ForcedUpdateScreen> {
                     const SizedBox(height: 28),
                     FilledButton.icon(
                       onPressed: _openDownload,
-                      icon: const Icon(Icons.download),
-                      label: Text(l10n.appUpdateDownloadButton),
+                      icon: Icon(_isIos ? Icons.system_update : Icons.download),
+                      label: Text(
+                        _isIos
+                            ? l10n.appUpdateStoreButtonIos
+                            : l10n.appUpdateDownloadButton,
+                      ),
                     ),
                     const SizedBox(height: 12),
                     OutlinedButton(
@@ -169,14 +179,17 @@ class _ForcedUpdateScreenState extends ConsumerState<_ForcedUpdateScreen> {
                             )
                           : Text(l10n.appUpdateRecheckButton),
                     ),
-                    const SizedBox(height: 24),
-                    Text(
-                      l10n.appUpdateInstallHint,
-                      textAlign: TextAlign.center,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
+                    // The unknown-sources hint is an Android APK concept.
+                    if (!_isIos) ...[
+                      const SizedBox(height: 24),
+                      Text(
+                        l10n.appUpdateInstallHint,
+                        textAlign: TextAlign.center,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
                       ),
-                    ),
+                    ],
                   ],
                 ),
               ),

@@ -5018,6 +5018,12 @@ abstract class AppLocalizations {
   /// **'No paired classic printers found. Ensure the printer is paired in System Bluetooth settings and that Location (Android 8) is enabled.'**
   String get printerNoClassicDevices;
 
+  /// No description provided for @printerClassicUnsupportedIos.
+  ///
+  /// In en, this message translates to:
+  /// **'Bluetooth Classic printers are not supported on iPhone — use a BLE or network printer.'**
+  String get printerClassicUnsupportedIos;
+
   /// No description provided for @printerClassicMacConnected.
   ///
   /// In en, this message translates to:
@@ -18594,6 +18600,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'A new version is available — tap to download.'**
   String get appUpdateAvailableBanner;
+
+  /// No description provided for @appUpdateRequiredBodyIos.
+  ///
+  /// In en, this message translates to:
+  /// **'This version of Jarz POS is out of date and can no longer be used. Update it from the App Store to continue.'**
+  String get appUpdateRequiredBodyIos;
+
+  /// No description provided for @appUpdateStoreButtonIos.
+  ///
+  /// In en, this message translates to:
+  /// **'Update from the App Store'**
+  String get appUpdateStoreButtonIos;
+
+  /// No description provided for @appUpdateAvailableBannerIos.
+  ///
+  /// In en, this message translates to:
+  /// **'A new version is available — tap to update from the App Store.'**
+  String get appUpdateAvailableBannerIos;
 
   /// No description provided for @materialsZoomedIn.
   ///

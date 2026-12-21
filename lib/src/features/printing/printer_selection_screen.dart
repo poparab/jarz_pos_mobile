@@ -646,6 +646,23 @@ class _PrinterSelectionScreenState
                     );
                   }),
                 const Divider(height: 32),
+                if (!PosPrinterService.classicPrintingSupported)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 4,
+                    ),
+                    child: Text(
+                      l10n.printerClassicUnsupportedIos,
+                      style: TextStyle(
+                        color: Theme.of(
+                          context,
+                        ).colorScheme.onSurface.withValues(alpha: 0.7),
+                        fontSize: 13,
+                      ),
+                    ),
+                  )
+                else ...[
                 // Classic Section Header
                 Padding(
                   padding: const EdgeInsets.fromLTRB(12, 0, 12, 4),
@@ -758,6 +775,7 @@ class _PrinterSelectionScreenState
                             ),
                     );
                   }),
+                ],
                 const SizedBox(height: 24),
               ],
             ),

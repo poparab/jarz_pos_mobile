@@ -1522,6 +1522,7 @@
   "printerClassicTailDelayLabel": "مهلة نهاية Classic (مللي ثانية)",
   "printerRefreshClassicTooltip": "تحديث قائمة Classic",
   "printerNoClassicDevices": "لا توجد طابعات Classic مقترنة. تأكد من إقران الطابعة من إعدادات البلوتوث بالنظام وتفعيل الموقع (Android 8).",
+  "printerClassicUnsupportedIos": "طابعات البلوتوث الكلاسيك (Classic) مش مدعومة على الآيفون — استخدم طابعة BLE أو طابعة شبكة.",
   "printerClassicMacConnected": "{mac}  (Classic)",
   "@printerClassicMacConnected": {
     "placeholders": {
@@ -4523,6 +4524,9 @@
   "appUpdateOpenFailed": "تعذّر فتح صفحة التنزيل. اطلب رابط التثبيت من المدير.",
   "appUpdateInstallHint": "سيطلب المتصفّح إذناً لتثبيت التطبيقات من هذا المصدر. اسمح بذلك، ثم افتح الملف المُنزّل للتثبيت.",
   "appUpdateAvailableBanner": "يتوفر إصدار جديد — اضغط للتنزيل.",
+  "appUpdateRequiredBodyIos": "هذا الإصدار من Jarz POS قديم ولم يعد قابلاً للاستخدام. حدّث التطبيق من App Store للمتابعة.",
+  "appUpdateStoreButtonIos": "التحديث من App Store",
+  "appUpdateAvailableBannerIos": "يتوفر إصدار جديد — اضغط للتحديث من App Store.",
   "materialsZoomedIn": "قرّب على التفاصيل",
   "materialsDownloadedFile": "حمّل الملف",
   "materialsReadFor": "قرأها لمدة {time}",

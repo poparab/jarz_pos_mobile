@@ -27,10 +27,13 @@ class AppBuildIdentity {
 
   /// Whether this build can meaningfully be compared against a floor.
   ///
-  /// Only Android is installed by hand from an APK, so only Android can be
-  /// stale in a way an update screen can fix. Web is whatever the server just
-  /// served, and iOS goes through the courier web build.
-  bool get isGatable => platform == 'android' && buildNumber != null;
+  /// Android (APK) and iOS (App Store / TestFlight build) are installed by hand
+  /// and can go stale in a way an update screen can fix. Web is whatever the
+  /// server just served, so it is never gated.
+  bool get isGatable =>
+      (platform == 'android' || platform == 'ios') && buildNumber != null;
+
+  bool get isIos => platform == 'ios';
 
   static AppBuildIdentity fromPackageInfo(PackageInfo info) {
     return AppBuildIdentity(

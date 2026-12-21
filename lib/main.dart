@@ -3,7 +3,8 @@ import 'dart:ui';
 
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, defaultTargetPlatform, kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -149,7 +150,10 @@ Future<void> _initializeFirebaseSafely() async {
       source: 'FirebaseInit',
       error: error,
       stackTrace: stackTrace,
-      summary: 'Firebase initialization failed; continuing without Firebase services',
+      summary: !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS
+          ? 'Firebase initialization failed on iOS (GoogleService-Info.plist '
+                'missing or invalid?); continuing without push'
+          : 'Firebase initialization failed; continuing without Firebase services',
     );
   }
 }

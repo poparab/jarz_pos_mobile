@@ -1,4 +1,5 @@
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, defaultTargetPlatform, kIsWeb;
 import 'package:flutter/services.dart';
 
 import '../../../core/constants/storage_keys.dart';
@@ -19,6 +20,20 @@ class OrderAlertNativeChannel {
   static OrderAlertPayloadHandler? _onPayload;
   static bool _isInitialised = false;
 
+  static bool get _isIos => !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
+
+  /// Every call goes through here. The Android service is native-only; on iOS
+  /// the app may ship without the matching Swift handler, so a missing plugin
+  /// there means "feature absent", not an error. Android still rethrows.
+  static Future<T?> _call<T>(String method, [Object? arguments]) async {
+    try {
+      return await _channel.invokeMethod<T>(method, arguments);
+    } on MissingPluginException {
+      if (_isIos) return null;
+      rethrow;
+    }
+  }
+
   static void setLaunchHandler(OrderAlertPayloadHandler? handler) {
     _onPayload = handler;
   }
@@ -36,7 +51,20 @@ class OrderAlertNativeChannel {
   /// muted", which is only correct for callers that have no invoice in hand.
   static Future<void> startAlarm({String? invoiceId}) {
     if (kIsWeb) return Future.value(); // No-op on web
+    if (_isIos) return _startAlarmIos(invoiceId);
     return _channel.invokeMethod('startAlarm', {'invoiceId': invoiceId});
+  }
+
+  /// iOS: no native looping alarm unless the iOS runner provides one. Without
+  /// it, fall back to the system alert sound and a haptic so a foreground
+  /// order still gets noticed (the order popup itself is shown by the app).
+  static Future<void> _startAlarmIos(String? invoiceId) async {
+    try {
+      await _channel.invokeMethod('startAlarm', {'invoiceId': invoiceId});
+    } on MissingPluginException {
+      await SystemSound.play(SystemSoundType.alert);
+      await HapticFeedback.heavyImpact();
+    }
   }
 
   /// Mirrors the Dart mute state into the native layer.
@@ -49,7 +77,7 @@ class OrderAlertNativeChannel {
     required List<String> mutedInvoiceIds,
   }) {
     if (kIsWeb) return Future.value(); // No-op on web
-    return _channel.invokeMethod('setMuteState', {
+    return _call('setMuteState', {
       'globalMute': globalMute,
       'mutedInvoiceIds': mutedInvoiceIds,
     });
@@ -62,34 +90,34 @@ class OrderAlertNativeChannel {
   /// mute just traps them.
   static Future<void> setCanMuteAlarm(bool canMute) {
     if (kIsWeb) return Future.value(); // No-op on web
-    return _channel.invokeMethod('setCanMuteAlarm', {'canMute': canMute});
+    return _call('setCanMuteAlarm', {'canMute': canMute});
   }
 
   static Future<void> stopAlarm() {
     if (kIsWeb) return Future.value(); // No-op on web
-    return _channel.invokeMethod('stopAlarm');
+    return _call('stopAlarm');
   }
 
   static Future<void> cancelNotification(String? invoiceId) {
     if (kIsWeb) return Future.value(); // No-op on web
-    return _channel.invokeMethod('cancelNotification', {
+    return _call('cancelNotification', {
       'invoiceId': invoiceId,
     });
   }
 
   static Future<void> showNotification(Map<String, String> data) {
     if (kIsWeb) return Future.value(); // No-op on web
-    return _channel.invokeMethod('showNotification', {'data': data});
+    return _call('showNotification', {'data': data});
   }
 
   static Future<void> setVolumeLocked(bool locked) {
     if (kIsWeb) return Future.value(); // No-op on web
-    return _channel.invokeMethod('setVolumeLocked', {'locked': locked});
+    return _call('setVolumeLocked', {'locked': locked});
   }
 
   static Future<List<AlarmSoundOption>> getAvailableAlarmSounds() async {
     if (kIsWeb) return []; // No alarm sounds on web
-    final result = await _channel.invokeMethod<List<dynamic>>('getAvailableAlarmSounds');
+    final result = await _call<List<dynamic>>('getAvailableAlarmSounds');
     if (result == null) return [];
     
     return result.map((item) {
@@ -103,17 +131,17 @@ class OrderAlertNativeChannel {
 
   static Future<String?> setAlarmSound(String? uri) async {
     if (kIsWeb) return uri; // No-op on web
-    return _channel.invokeMethod<String?>('setAlarmSound', {'uri': uri});
+    return _call<String?>('setAlarmSound', {'uri': uri});
   }
 
   static Future<void> previewAlarmSound(String uri) {
     if (kIsWeb) return Future.value(); // No-op on web
-    return _channel.invokeMethod('previewAlarmSound', {'uri': uri});
+    return _call('previewAlarmSound', {'uri': uri});
   }
 
   static Future<void> stopPreview() {
     if (kIsWeb) return Future.value(); // No-op on web
-    return _channel.invokeMethod('stopPreview');
+    return _call('stopPreview');
   }
 
   /// Whether Android will let a push wake this app at all.
@@ -127,7 +155,7 @@ class OrderAlertNativeChannel {
   static Future<bool> isIgnoringBatteryOptimizations() async {
     if (kIsWeb) return true;
     try {
-      final result = await _channel.invokeMethod<bool>(
+      final result = await _call<bool>(
         'isIgnoringBatteryOptimizations',
       );
       return result ?? true;
@@ -144,7 +172,7 @@ class OrderAlertNativeChannel {
   static Future<bool> requestIgnoreBatteryOptimizations() async {
     if (kIsWeb) return false;
     try {
-      final result = await _channel.invokeMethod<bool>(
+      final result = await _call<bool>(
         'requestIgnoreBatteryOptimizations',
       );
       return result ?? false;
@@ -158,7 +186,7 @@ class OrderAlertNativeChannel {
   static Future<bool> openAppSettings() async {
     if (kIsWeb) return false;
     try {
-      final result = await _channel.invokeMethod<bool>('openAppSettings');
+      final result = await _call<bool>('openAppSettings');
       return result ?? false;
     } catch (_) {
       return false;
@@ -167,7 +195,7 @@ class OrderAlertNativeChannel {
 
   static Future<Map<String, String>?> consumeLaunchPayload() async {
     if (kIsWeb) return null; // No launch payload on web
-    final result = await _channel.invokeMethod<dynamic>('consumeLaunchPayload');
+    final result = await _call<dynamic>('consumeLaunchPayload');
     if (result == null) return null;
     if (result is Map) {
       return result.map<String, String>(

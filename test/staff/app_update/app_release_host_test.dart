@@ -105,7 +105,7 @@ void main() {
       });
     }
 
-    for (final p in ['web', 'ios']) {
+    for (final p in ['web']) {
       testWidgets('never blocks $p (no check at all)', (t) async {
         final a = RecordingAdapter(200, updateRequiredBody);
         await pump(t, hostApp(dio: dioWith(a), id: identity(p)));

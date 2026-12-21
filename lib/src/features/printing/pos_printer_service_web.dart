@@ -24,6 +24,8 @@ class PosPrinterService extends ChangeNotifier {
   final PrinterCompatibilitySettings compatibilitySettings =
       PrinterCompatibilitySettings();
 
+  static bool get classicPrintingSupported => false;
+
   // Status always disconnected on web
   PrinterUnifiedStatus get unifiedStatus => PrinterUnifiedStatus.disconnected;
   String? get lastErrorMessage => 'Printing is not available on web';

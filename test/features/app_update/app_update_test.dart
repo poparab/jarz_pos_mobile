@@ -113,7 +113,15 @@ void main() {
   });
 
   group('AppBuildIdentity', () {
-    test('only Android with a readable build is gatable', () {
+    test('only Android and iOS with a readable build are gatable', () {
+      expect(
+        const AppBuildIdentity(
+          platform: 'ios',
+          buildNumber: 12,
+          version: '1.0.0+12',
+        ).isGatable,
+        isTrue,
+      );
       expect(
         const AppBuildIdentity(
           platform: 'android',

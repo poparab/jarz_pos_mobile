@@ -260,7 +260,13 @@ class PosPrinterService extends ChangeNotifier {
     }
   }
 
+  /// Bluetooth Classic (SPP) printing exists only on Android; iPhone has no
+  /// public API for it. BLE and everything else stay available on iOS.
+  static bool get classicPrintingSupported =>
+      kIsWeb || defaultTargetPlatform != TargetPlatform.iOS;
+
   Future<void> _loadClassicBonded({bool forceNotify = false}) async {
+    if (!classicPrintingSupported) return;
     try {
       final list = await ClassicPrinterChannel.instance.getBondedDevices();
       // Only notify if changed or forced
@@ -560,6 +566,7 @@ class PosPrinterService extends ChangeNotifier {
   }
 
   Future<bool> _attemptClassicReconnect(String addr) async {
+    if (!classicPrintingSupported) return false;
     try {
       final bonded = await ClassicPrinterChannel.instance.getBondedDevices();
       ClassicBondedDevice? found;

@@ -1522,6 +1522,7 @@
   "printerClassicTailDelayLabel": "Classic tail delay (ms)",
   "printerRefreshClassicTooltip": "Refresh Classic List",
   "printerNoClassicDevices": "No paired classic printers found. Ensure the printer is paired in System Bluetooth settings and that Location (Android 8) is enabled.",
+  "printerClassicUnsupportedIos": "Bluetooth Classic printers are not supported on iPhone — use a BLE or network printer.",
   "printerClassicMacConnected": "{mac}  (Classic)",
   "@printerClassicMacConnected": {
     "placeholders": {
@@ -6553,6 +6554,9 @@
   "@appUpdateAvailableBanner": {
     "description": "Dismissible banner for an optional update"
   },
+  "appUpdateRequiredBodyIos": "This version of Jarz POS is out of date and can no longer be used. Update it from the App Store to continue.",
+  "appUpdateStoreButtonIos": "Update from the App Store",
+  "appUpdateAvailableBannerIos": "A new version is available — tap to update from the App Store.",
   "materialsZoomedIn": "zoomed in",
   "materialsDownloadedFile": "downloaded",
   "materialsReadFor": "Read for {time}",

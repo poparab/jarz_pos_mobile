@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, defaultTargetPlatform, kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -221,7 +223,9 @@ class _AppUpdateAvailableBanner extends ConsumerWidget {
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(
-                    context.l10n.appUpdateAvailableBanner,
+                    !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS
+                        ? context.l10n.appUpdateAvailableBannerIos
+                        : context.l10n.appUpdateAvailableBanner,
                     style: const TextStyle(
                       color: Colors.white,
                       fontWeight: FontWeight.w600,

@@ -22,6 +22,7 @@ class UserProfileScreen extends ConsumerStatefulWidget {
 
 class _UserProfileScreenState extends ConsumerState<UserProfileScreen>
     with WidgetsBindingObserver {
+  bool get _isIos => !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
   bool _isEnablingWebPush = false;
   String? _webPushDiagnosticMessage;
   late Future<bool> _backgroundDeliveryOk;
@@ -272,7 +273,7 @@ class _UserProfileScreenState extends ConsumerState<UserProfileScreen>
               // outright, FCM still reports it as sent, and nothing on the
               // server records the loss. This card is the only place a person
               // can find that out, so everyone who receives orders sees it.
-              if (!kIsWeb) ...[
+              if (!kIsWeb && !_isIos) ...[
                 _buildBackgroundDeliveryCard(context),
                 const SizedBox(height: 12),
               ],
@@ -342,6 +343,9 @@ class _UserProfileScreenState extends ConsumerState<UserProfileScreen>
                 const SizedBox(height: 12),
               ],
               
+              // Alarm sounds are the Android native alarm; iOS plays the push
+              // sound chosen by the notification itself.
+              if (!_isIos) ...[
               Card(
                 elevation: 2,
                 child: Padding(
@@ -647,6 +651,7 @@ class _UserProfileScreenState extends ConsumerState<UserProfileScreen>
                   ),
                 ),
               ),
+              ],
             ],
           ),
         ),

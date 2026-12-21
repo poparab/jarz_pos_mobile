@@ -19,7 +19,8 @@ class BiometricCredentials {
   String toString() => 'BiometricCredentials(redacted)';
 }
 
-/// Fingerprint / face sign-in for the Studio app on Android.
+/// Fingerprint / face sign-in for the Studio app on Android and iOS (Face ID /
+/// Touch ID through `local_auth`; the login lives in the iOS Keychain).
 ///
 /// Method: the username and password are kept only in `flutter_secure_storage`
 /// (Android Keystore-backed encrypted preferences) and are handed back only
@@ -82,11 +83,18 @@ class DeviceBiometricService implements StudioBiometricService {
            storage ??
            const FlutterSecureStorage(
              aOptions: AndroidOptions(encryptedSharedPreferences: true),
+             // iOS: Keychain item readable only while the phone is unlocked
+             // and never migrated to another device or a backup.
+             iOptions: IOSOptions(
+               accessibility: KeychainAccessibility.unlocked_this_device,
+             ),
            ),
        _guard = guard ?? biometricGuardChannel,
        supported =
            platformSupported ??
-           (!kIsWeb && defaultTargetPlatform == TargetPlatform.android);
+           (!kIsWeb &&
+               (defaultTargetPlatform == TargetPlatform.android ||
+                   defaultTargetPlatform == TargetPlatform.iOS));
 
   final LocalAuthentication _auth;
   final FlutterSecureStorage _storage;
@@ -104,6 +112,13 @@ class DeviceBiometricService implements StudioBiometricService {
     try {
       if (!await _auth.isDeviceSupported()) return false;
       final types = await _auth.getAvailableBiometrics();
+      // iOS reports Face ID / Touch ID as face / fingerprint; the strong/weak
+      // split is Android's. Both Apple sensors are class-3 biometrics.
+      if (defaultTargetPlatform == TargetPlatform.iOS) {
+        return types.contains(BiometricType.face) ||
+            types.contains(BiometricType.fingerprint) ||
+            types.contains(BiometricType.strong);
+      }
       return types.contains(BiometricType.strong);
     } catch (_) {
       return false;

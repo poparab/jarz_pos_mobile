@@ -2943,6 +2943,10 @@ class AppLocalizationsAr extends AppLocalizations {
       'لا توجد طابعات Classic مقترنة. تأكد من إقران الطابعة من إعدادات البلوتوث بالنظام وتفعيل الموقع (Android 8).';
 
   @override
+  String get printerClassicUnsupportedIos =>
+      'طابعات البلوتوث الكلاسيك (Classic) مش مدعومة على الآيفون — استخدم طابعة BLE أو طابعة شبكة.';
+
+  @override
   String printerClassicMacConnected(Object mac) {
     return '$mac  (Classic)';
   }
@@ -11305,6 +11309,17 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get appUpdateAvailableBanner => 'يتوفر إصدار جديد — اضغط للتنزيل.';
+
+  @override
+  String get appUpdateRequiredBodyIos =>
+      'هذا الإصدار من Jarz POS قديم ولم يعد قابلاً للاستخدام. حدّث التطبيق من App Store للمتابعة.';
+
+  @override
+  String get appUpdateStoreButtonIos => 'التحديث من App Store';
+
+  @override
+  String get appUpdateAvailableBannerIos =>
+      'يتوفر إصدار جديد — اضغط للتحديث من App Store.';
 
   @override
   String get materialsZoomedIn => 'قرّب على التفاصيل';
